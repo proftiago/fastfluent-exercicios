@@ -19,7 +19,7 @@ export function BlocosLicoesProfessor({ nivel, licoes, onSelecionarBloco }) {
           className="pressionavel relative rounded-2xl overflow-hidden aspect-[3/4] text-left transition hover:-translate-y-0.5 hover:shadow-card"
         >
           <img
-            src={`/capas/${nivel?.toLowerCase()}.png`}
+            src={`/capas/${nivel?.toLowerCase()}.jpg`}
             alt=""
             className="absolute inset-0 w-full h-full object-cover"
             onError={(e) => { e.target.style.display = 'none' }}
@@ -40,7 +40,7 @@ export function BlocosLicoesProfessor({ nivel, licoes, onSelecionarBloco }) {
           </div>
 
           <div className="absolute bottom-0 left-0 right-0 p-3">
-            <p className="font-mono text-[10px] text-amber uppercase tracking-wide">Block {b.numero}</p>
+            <p className="font-mono text-[10px] text-amber uppercase tracking-wide">Unit {b.numero}</p>
             <p className="font-display text-sm font-bold text-white leading-tight">
               {String(b.inicio).padStart(2, '0')}–{String(b.fim).padStart(2, '0')}
             </p>

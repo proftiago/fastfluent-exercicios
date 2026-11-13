@@ -16,6 +16,7 @@ import { Carregando } from './Carregando'
 import logoBranco from '../assets/logo-branco.png'
 import { useTemaAluno, temaPadraoPorFaixa } from '../context/TemaAluno'
 import { InicioCaderno, InicioTrilha } from './InicioAluno'
+import { ordenarLivros, nomeLivro } from './LivrosGrid'
 import { LicaoCaderno } from './LicaoCaderno'
 import { dataLocal } from '../lib/datas'
 
@@ -112,7 +113,7 @@ export function AreaAluno() {
         gruposMapa[chave].licoes.push(l.licao)
       })
 
-      const listaLivros = Object.values(gruposMapa)
+      const listaLivros = ordenarLivros(Object.values(gruposMapa))
       setLivros(listaLivros)
       setCarregando(false)
 
@@ -207,15 +208,15 @@ export function AreaAluno() {
   const licoes = livroSel ? montarLicoes(livroSel) : []
 
   const primeiroNome = nomeAluno.split(' ')[0]
-  const totalLicoes = livros.reduce((soma, l) => soma + l.licoes.length, 0)
+  const totalLicoes = livros.reduce((soma, l) => soma + l.licoes.filter((n) => n < (l.licaoAtual || 1)).length, 0)
   const naTelaInicial = !livroSel && telaAtiva === 'aprender'
 
   const tituloTopo = licaoSel && tema !== 'kids'
-    ? `${livroSel?.nivel} · Lessons ${String(blocoSel.inicio).padStart(2, '0')}–${String(blocoSel.fim).padStart(2, '0')}`
+    ? `${nomeLivro(livroSel?.nivel)} · Unit ${blocoSel.numero}`
     : licaoSel
-    ? `${livroSel?.nivel} · Lesson ${String(licaoSel).padStart(2, '0')}`
+    ? `${nomeLivro(livroSel?.nivel)} · Lesson ${String(licaoSel).padStart(2, '0')}`
     : blocoSel
-    ? `${livroSel?.nivel} · ${String(blocoSel.inicio).padStart(2, '0')}–${String(blocoSel.fim).padStart(2, '0')}`
+    ? `${nomeLivro(livroSel?.nivel)} · ${String(blocoSel.inicio).padStart(2, '0')}–${String(blocoSel.fim).padStart(2, '0')}`
     : livroSel?.nivel
 
   return (

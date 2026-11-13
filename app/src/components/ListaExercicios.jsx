@@ -4,12 +4,13 @@ import { ListChecks } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient'
 import { ResponderExercicio } from './ResponderExercicio'
 import { DesafioFluencia } from './DesafioFluencia'
+import { VocabularioDever } from './VocabularioDever'
 import { VisualizarTentativa } from './VisualizarTentativa'
 import { Comemoracao } from './Comemoracao'
-import { MessageCircleQuestion, BookOpenText, Shuffle, CheckCircle2, Clock, Mic } from 'lucide-react'
+import { MessageCircleQuestion, BookOpenText, Shuffle, CheckCircle2, Clock, Mic, Layers, Star } from 'lucide-react'
 import { Carregando } from './Carregando'
 
-const ICONES = { perguntas_respostas: MessageCircleQuestion, interpretacao_texto: BookOpenText, criar_perguntas: Shuffle, fluencia: Mic }
+const ICONES = { perguntas_respostas: MessageCircleQuestion, interpretacao_texto: BookOpenText, criar_perguntas: Shuffle, fluencia: Mic, vocabulario: Layers }
 
 export function ListaExercicios({ clienteId, nivel, licao }) {
   const [exercicios, setExercicios] = useState([])
@@ -73,8 +74,10 @@ export function ListaExercicios({ clienteId, nivel, licao }) {
     )
   }
 
-  const tarefas = exercicios.filter((e) => e.prazo)
-  const extras = exercicios.filter((e) => !e.prazo)
+  // o dever de vocabulário é sempre dever de casa e vem primeiro
+  const ehDever = (e) => e.prazo || e.tipo === 'vocabulario'
+  const tarefas = exercicios.filter(ehDever).sort((a, b) => (b.tipo === 'vocabulario') - (a.tipo === 'vocabulario'))
+  const extras = exercicios.filter((e) => !ehDever(e))
 
   function renderGrupo(titulo, lista) {
     if (lista.length === 0) return null
@@ -99,10 +102,18 @@ export function ListaExercicios({ clienteId, nivel, licao }) {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink truncate">{ex.titulo}</p>
                     <p className="text-xs text-ink-soft font-mono mt-0.5">
-                      {ex.nivel} · lição {String(ex.licao).padStart(2, '0')} {ex.prazo && `· due ${ex.prazo}`}
+                      {ex.tipo === 'vocabulario' ? '4 rounds · about 10 min · auto-graded' : <>{ex.nivel} · lesson {String(ex.licao).padStart(2, '0')} {ex.prazo && `· due ${ex.prazo}`}</>}
                     </p>
                   </div>
-                  {tentativa ? (
+                  {ex.tipo === 'vocabulario' ? (
+                    tentativa ? (
+                      <span className="flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-teal-soft text-teal shrink-0">
+                        <Star size={12} /> best {tentativa.nota}/10
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-amber-soft text-amber shrink-0">start</span>
+                    )
+                  ) : tentativa ? (
                     tentativa.status === 'pendente' ? (
                       <span className="flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-amber-soft text-amber shrink-0">
                         <Clock size={12} /> awaiting grading
@@ -121,7 +132,9 @@ export function ListaExercicios({ clienteId, nivel, licao }) {
 
                 {aberto && (
                   <div className="px-5 pb-5">
-                    {tentativa ? (
+                    {ex.tipo === 'vocabulario' ? (
+                      <VocabularioDever exercicio={ex} clienteId={clienteId} tentativa={tentativa} onEnviado={handleEnviado} onCancelar={() => setAbertoId(null)} />
+                    ) : tentativa ? (
                       <VisualizarTentativa exercicio={ex} tentativa={tentativa} />
                     ) : ex.tipo === 'fluencia' ? (
                       <DesafioFluencia exercicio={ex} clienteId={clienteId} onEnviado={handleEnviado} onCancelar={() => setAbertoId(null)} />

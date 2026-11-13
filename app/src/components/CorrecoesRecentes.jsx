@@ -19,7 +19,7 @@ export function CorrecoesRecentes({ professorId }) {
 
     const { data: mats } = await supabase
       .from('matriculas')
-      .select('cliente_id, turma_id, clientes(nome)')
+      .select('cliente_id, turma_id, clientes!matriculas_cliente_id_fkey(nome)')
       .in('turma_id', turmaIds.length ? turmaIds : [-1])
       .eq('status', 'ativa')
 

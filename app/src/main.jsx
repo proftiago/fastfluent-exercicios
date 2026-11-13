@@ -9,6 +9,22 @@ Sentry.init({
   environment: import.meta.env.MODE,
 })
 
+// Quando sai versão nova do app: o service worker novo assume na hora
+// (skipWaiting/clientsClaim no vite.config) e a página recarrega uma vez.
+// Também procura atualização sempre que o aluno volta para o app.
+if ('serviceWorker' in navigator && !import.meta.env.DEV) {
+  const tinhaControle = !!navigator.serviceWorker.controller
+  let recarregou = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!tinhaControle || recarregou) return
+    recarregou = true
+    window.location.reload()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {})
+  })
+}
+
 const root = createRoot(document.getElementById('root'))
 const preview = import.meta.env.DEV && new URLSearchParams(location.search).get('preview')
 

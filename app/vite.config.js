@@ -12,7 +12,13 @@ export default defineConfig({
       manifest: false, // já temos public/manifest.webmanifest configurado
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
       workbox: {
+        // versão nova entra na hora (sem esperar o aluno fechar o app de vez)
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,png,jpg,jpeg,svg,woff2}'],
+        // cópia antiga das capas fica só no servidor, não vai pro celular do aluno
+        globIgnores: ['capas-originais-backup/**'],
         runtimeCaching: [
           {
             // Conteúdo de lições/materiais: usa cache se já visitou antes,
@@ -23,7 +29,7 @@ export default defineConfig({
           },
           {
             // Capas dos livros
-            urlPattern: /\/capas\/.*\.png$/,
+            urlPattern: /\/capas\/.*\.(png|jpg)$/,
             handler: 'CacheFirst',
             options: { cacheName: 'ff-capas-cache', expiration: { maxEntries: 20 } },
           },

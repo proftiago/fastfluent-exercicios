@@ -36,7 +36,7 @@ export function MinhasTurmas({ professorId }) {
     const { data: prog } = await supabase.from('turma_progresso').select('licao_atual').eq('turma_id', turma.id).maybeSingle()
     setProgresso(prog)
 
-    const { data: mats } = await supabase.from('matriculas').select('id, cliente_id, clientes(nome)').eq('turma_id', turma.id).eq('status', 'ativa')
+    const { data: mats } = await supabase.from('matriculas').select('id, cliente_id, clientes!matriculas_cliente_id_fkey(nome)').eq('turma_id', turma.id).eq('status', 'ativa')
     const clienteIds = (mats || []).map((m) => m.cliente_id)
     const matriculaIds = (mats || []).map((m) => m.id)
     const nomesPorCliente = Object.fromEntries((mats || []).map((m) => [m.cliente_id, m.clientes?.nome || '—']))

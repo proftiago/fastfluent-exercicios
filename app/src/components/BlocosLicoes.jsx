@@ -33,8 +33,9 @@ export function BlocosLicoes({ licoes, onSelecionarBloco }) {
           {!b.todasBloqueadas && !b.temAtual && !b.todasConcluidas && (
             <span className="font-display text-lg font-bold">{b.numero}</span>
           )}
-          <span className="font-mono text-[10px] font-medium opacity-80">
-            {String(b.inicio).padStart(2, '0')}–{String(b.fim).padStart(2, '0')}
+          <span className="text-[11px] font-semibold uppercase tracking-widest opacity-90">Unit {b.numero}</span>
+          <span className="font-mono text-[10px] font-medium opacity-70">
+            Lessons {String(b.inicio).padStart(2, '0')}–{String(b.fim).padStart(2, '0')}
           </span>
         </button>
       ))}

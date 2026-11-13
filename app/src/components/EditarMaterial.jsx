@@ -255,10 +255,71 @@ function EditorParte({ parte, atualizar, nivel, licao }) {
   )
 }
 
+// Wrap-up da lição (como no livro da Park): perguntas de revisão que misturam
+// tudo o que a lição ensinou. Fica em conteudo.wrapup = [{ id, texto }].
+// Aluno e professor veem no fim da lição; professor também vê o Final check.
+function sugerirWrapup(blocos) {
+  const partes = blocos.filter((b) => b.tipo === 'vocabulario').flatMap((b) => b.partes || [])
+  const out = []
+  partes.forEach((p) => {
+    const ps = (p.perguntas_pratica || []).map((q) => q.texto).filter((t) => !/^\s*\(/.test(t))
+    const passo = Math.max(1, Math.floor(ps.length / 4))
+    for (let i = 0, n = 0; i < ps.length && n < 4; i += passo, n++) out.push(ps[i])
+  })
+  return out
+}
+
+function EditorWrapup({ wrapup, setWrapup, blocos }) {
+  const [colar, setColar] = useState('')
+  function adicionar(linhas) {
+    const novas = linhas.map((l) => l.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean)
+    if (novas.length) setWrapup((w) => [...w, ...novas.map((texto) => ({ id: novoId(), texto }))])
+  }
+  return (
+    <div className="border-2 border-dashed border-amber/40 rounded-xl p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <p className="text-sm font-semibold text-ink">Wrap-up da lição</p>
+          <p className="text-xs text-ink-soft">Perguntas de revisão que misturam tudo da lição. Aparecem no fim da lição para aluno e professor.</p>
+        </div>
+        {wrapup.length === 0 && (
+          <button type="button" onClick={() => adicionar(sugerirWrapup(blocos))}
+            className="text-xs font-medium text-navy bg-paper hover:bg-line px-3 py-1.5 rounded-lg">
+            Sugerir a partir da lição
+          </button>
+        )}
+      </div>
+      {wrapup.length > 0 && (
+        <ol className="space-y-1.5">
+          {wrapup.map((w, i) => (
+            <li key={w.id} className="flex items-center gap-2">
+              <span className="text-xs text-ink-faint w-5 text-right tabular-nums">{i + 1}.</span>
+              <input value={w.texto} onChange={(e) => setWrapup((lista) => lista.map((x) => (x.id === w.id ? { ...x, texto: e.target.value } : x)))}
+                className="flex-1 border border-line rounded-lg px-2.5 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber/50" />
+              <button type="button" onClick={() => falar(w.texto)} className="text-ink-soft hover:text-teal"><Volume2 size={14} /></button>
+              <button type="button" onClick={() => setWrapup((lista) => lista.filter((x) => x.id !== w.id))} className="text-ink-soft hover:text-red-500"><X size={15} /></button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="flex gap-2">
+        <textarea value={colar} onChange={(e) => setColar(e.target.value)} rows={2}
+          className="flex-1 border border-line rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber/50"
+          placeholder="Cole as perguntas, uma por linha" />
+        <button type="button" onClick={() => { adicionar(colar.split('\n')); setColar('') }}
+          className="self-start flex items-center gap-1 text-xs font-medium text-white bg-navy px-3 py-2 rounded-lg">
+          <Plus size={13} /> Adicionar
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function EditarMaterial({ nivel, licao }) {
   const { session } = useAuth()
   const [tituloMaterial, setTituloMaterial] = useState('')
   const [blocos, setBlocos] = useState([])
+  const [wrapup, setWrapup] = useState([])
   const [existente, setExistente] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [statusSalvamento, setStatusSalvamento] = useState('idle')
@@ -290,8 +351,9 @@ export function EditarMaterial({ nivel, licao }) {
           return { ...b, publicado, partes: partesNormalizadas }
         })
         setBlocos(blocosNormalizados)
+        setWrapup((data.conteudo?.wrapup || []).map((w) => (typeof w === 'string' ? { id: novoId(), texto: w } : w)))
       } else {
-        setExistente(null); setTituloMaterial(''); setBlocos([])
+        setExistente(null); setTituloMaterial(''); setBlocos([]); setWrapup([])
       }
       setCarregando(false)
       primeiraCarga.current = true
@@ -314,7 +376,7 @@ export function EditarMaterial({ nivel, licao }) {
 
     return () => { if (timerAutosave.current) clearTimeout(timerAutosave.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocos, tituloMaterial])
+  }, [blocos, tituloMaterial, wrapup])
 
   function atualizarBloco(id, campo, valor) {
     setBlocos((prev) => prev.map((b) => (b.id === id ? { ...b, [campo]: valor } : b)))
@@ -349,7 +411,7 @@ export function EditarMaterial({ nivel, licao }) {
   async function persistirAgora(blocosParaSalvar) {
     if (!tituloMaterial.trim()) return { error: 'Dê um título pro material antes de lançar.' }
     const payload = {
-      nivel, licao, titulo: tituloMaterial.trim(), conteudo: { blocos: blocosParaSalvar },
+      nivel, licao, titulo: tituloMaterial.trim(), conteudo: { blocos: blocosParaSalvar, wrapup },
       criado_por: session.user.id, atualizado_em: new Date().toISOString(),
     }
     if (existente) {
@@ -450,6 +512,8 @@ export function EditarMaterial({ nivel, licao }) {
             </div>
           ))}
         </div>
+
+        <EditorWrapup wrapup={wrapup} setWrapup={setWrapup} blocos={blocos} />
 
         <div className="flex flex-wrap gap-2">
           {TIPOS_SECAO.map((t) => (
