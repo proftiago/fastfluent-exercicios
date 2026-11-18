@@ -45,7 +45,7 @@ function SeusLivros({ livros, onAbrirLivro, titulo = 'Your books' }) {
 // Caderno (claro e escuro), na organização do início do Park: saudação,
 // cartão grande com a capa do livro atual pra continuar, atalhos quadrados
 // e a estante de livros.
-export function InicioCaderno({ primeiroNome, avatarUrl, streak, xp, totalLicoes, livros, livroEmAndamento, streakEmRisco, onContinuar, onAbrirLivro, onExercicios, onHistorico, onPerfil }) {
+export function InicioCaderno({ primeiroNome, avatarUrl, streak, xp, totalLicoes, livros, livroEmAndamento, streakEmRisco, onContinuar, onAbrirLivro, onExercicios, onHistorico, onPerfil, onDet }) {
   const hoje = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const atalhos = [
     livroEmAndamento && { nome: 'Homework', Icone: ListChecks, acao: onExercicios },
@@ -95,6 +95,8 @@ export function InicioCaderno({ primeiroNome, avatarUrl, streak, xp, totalLicoes
         ))}
       </div>
 
+      {onDet && <CartaoDet onClick={onDet} />}
+
       <div className="flex gap-5 pb-4 mb-6 border-b border-line animar-entrada">
         {[[streak, 'day streak'], [xp, 'XP'], [totalLicoes, 'lessons done']].map(([v, r], i) => (
           <div key={r} className={`${i ? 'pl-5 border-l border-line' : ''}`}>
@@ -106,6 +108,25 @@ export function InicioCaderno({ primeiroNome, avatarUrl, streak, xp, totalLicoes
 
       <SeusLivros livros={livros} onAbrirLivro={onAbrirLivro} />
     </>
+  )
+}
+
+// Simulador do Duolingo English Test (só aparece para quem o professor liberou)
+export function CartaoDet({ onClick }) {
+  return (
+    <button onClick={onClick}
+      className="pressionavel animar-entrada relative w-full rounded-3xl overflow-hidden mb-6 text-left shadow-card block bg-[#0E1733] px-5 py-5">
+      <svg viewBox="0 0 200 100" className="absolute -right-4 top-2 h-[110%] opacity-35" aria-hidden="true">
+        <path d="M20 95 A80 80 0 0 1 180 95" fill="none" stroke="#ffffff" strokeOpacity=".25" strokeWidth="12" strokeLinecap="round" />
+        <path d="M20 95 A80 80 0 0 1 180 95" fill="none" stroke="#F3D58C" strokeWidth="12" strokeLinecap="round" strokeDasharray="170 300" />
+      </svg>
+      <span className="relative block text-xs font-semibold uppercase tracking-widest text-[#F3D58C]">Exam practice</span>
+      <span className="relative block font-display text-2xl leading-tight font-semibold text-white mt-1">Duolingo English Test</span>
+      <span className="relative block text-sm text-white/75 mt-1">Mock tests and practice for every question type</span>
+      <span className="absolute right-5 bottom-5 w-11 h-11 rounded-full bg-white/95 flex items-center justify-center">
+        <ArrowRight size={19} className="text-[#14213D]" />
+      </span>
+    </button>
   )
 }
 

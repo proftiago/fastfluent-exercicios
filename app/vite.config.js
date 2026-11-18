@@ -18,7 +18,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,png,jpg,jpeg,svg,woff2}'],
         // cópia antiga das capas fica só no servidor, não vai pro celular do aluno
-        globIgnores: ['capas-originais-backup/**'],
+        globIgnores: ['capas-originais-backup/**', 'det/**'], // fotos/áudios do simulador DET: baixados só quando usados
         runtimeCaching: [
           {
             // Conteúdo de lições/materiais: usa cache se já visitou antes,

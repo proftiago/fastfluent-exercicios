@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import { EstadoVazio } from './EstadoVazio'
 import { UserX } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient'
@@ -15,10 +15,12 @@ import { LogOut, BookOpenText, ListChecks, Rocket, Flame, Star, User, CalendarCh
 import { Carregando } from './Carregando'
 import logoBranco from '../assets/logo-branco.png'
 import { useTemaAluno, temaPadraoPorFaixa } from '../context/TemaAluno'
-import { InicioCaderno, InicioTrilha } from './InicioAluno'
+import { InicioCaderno, InicioTrilha, CartaoDet } from './InicioAluno'
 import { ordenarLivros, nomeLivro } from './LivrosGrid'
 import { LicaoCaderno } from './LicaoCaderno'
 import { dataLocal } from '../lib/datas'
+
+const DetAluno = lazy(() => import('../det/DetAluno').then((m) => ({ default: m.DetAluno })))
 
 // Todas as 18 lições de um livro ficam liberadas de uma vez (o aluno pode navegar o
 // livro inteiro), mas "atual"/"onde parei" precisa usar a lição REAL sendo dada
@@ -46,6 +48,7 @@ export function AreaAluno() {
   const [carregando, setCarregando] = useState(true)
   const [telaAtiva, setTelaAtiva] = useState('aprender')
   const [comemoracaoLivro, setComemoracaoLivro] = useState(null)
+  const [temDet, setTemDet] = useState(false)
 
   const [livroSel, setLivroSel] = useState(null)
   const [blocoSel, setBlocoSel] = useState(null)
@@ -64,6 +67,8 @@ export function AreaAluno() {
 
       if (!conta?.cliente_id) { setCarregando(false); return }
       setClienteId(conta.cliente_id)
+      supabase.from('det_acesso').select('cliente_id').eq('cliente_id', conta.cliente_id).maybeSingle()
+        .then(({ data }) => setTemDet(!!data))
       setAvatarUrl(conta.avatar_url)
       setNomeAluno(conta.clientes?.nome || '')
       setStreak(conta.streak_atual || 0)
@@ -249,7 +254,11 @@ export function AreaAluno() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-6">
-        {telaAtiva === 'perfil' ? (
+        {telaAtiva === 'det' && clienteId ? (
+          <Suspense fallback={<Carregando />}>
+            <DetAluno clienteId={clienteId} onSair={irParaHome} />
+          </Suspense>
+        ) : telaAtiva === 'perfil' ? (
           <div>
             <div className="grid grid-cols-3 gap-2 mb-6">
               <div className="bg-surface border border-line rounded-2xl p-3 text-center">
@@ -285,7 +294,10 @@ export function AreaAluno() {
 
             {!carregando && clienteId && naTelaInicial && (
               livros.length === 0
-                ? <EstadoVazio titulo="No lessons here yet" descricao="As soon as your class moves forward, lessons will show up here." />
+                ? <>
+                    {temDet && <CartaoDet onClick={() => setTelaAtiva('det')} />}
+                    {!temDet && <EstadoVazio titulo="No lessons here yet" descricao="As soon as your class moves forward, lessons will show up here." />}
+                  </>
                 : (() => {
                     const props = {
                       primeiroNome, avatarUrl, streak, xp, totalLicoes, livros, livroEmAndamento, streakEmRisco,
@@ -296,6 +308,7 @@ export function AreaAluno() {
                       onAbrirLivro: setLivroSel,
                       onAbrirLicao: abrirLicao,
                       licoesDoLivro: montarLicoes,
+                      onDet: temDet ? () => setTelaAtiva('det') : null,
                     }
                     if (tema === 'kids') return <InicioTrilha {...props} />
                     return <InicioCaderno {...props} />

@@ -6,75 +6,31 @@ import { ConteudoProfessor } from './ConteudoProfessor'
 import { Configuracoes } from './Configuracoes'
 import { CorrecoesRecentes } from './CorrecoesRecentes'
 import { DeveresTurmas } from './DeveresTurmas'
-import { useAulasConversa } from './AulasConversa'
-import { LogOut, ChevronLeft, BookOpenText, Users, Bell, X, Settings, Camera, ClipboardCheck, ClipboardList, ArrowRight, MessagesSquare } from 'lucide-react'
+import { LogOut, ChevronLeft, BookOpenText, Users, Bell, X, Settings, Camera, ClipboardCheck, ClipboardList } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import logoBranco from '../assets/logo-branco.png'
+import { CartaoMenu } from './CartaoMenu'
+import { lazy, Suspense } from 'react'
+import { useDetPendentes } from '../det/pendentes'
+import { GraduationCap } from 'lucide-react'
+
+const DetProfessor = lazy(() => import('../det/DetProfessor').then((m) => ({ default: m.DetProfessor })))
 
 const CHAVE_ULTIMA_VISTA = 'ff_ultima_notif_vista'
 
-// Cartão do menu inicial: a arte vem das capas dos livros, recortada na parte da foto
-function ArteLondres() {
-  // Arte própria: pôr do sol sobre Londres, com o Big Ben, a roda-gigante e a Tower Bridge
+// Arte do cartão do simulador DET: o "medidor" da nota 10–160
+function ArteDet() {
   return (
-    <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+    <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
-        <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#16264F" /><stop offset=".5" stopColor="#6C3F73" /><stop offset=".8" stopColor="#E0795A" /><stop offset="1" stopColor="#F3C06B" />
-        </linearGradient>
+        <linearGradient id="detceu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1B2C5A" /><stop offset="1" stopColor="#0B1430" /></linearGradient>
       </defs>
-      <rect width="400" height="200" fill="url(#ceu)" />
-      <circle cx="262" cy="150" r="26" fill="#FBD58A" opacity=".85" />
-      <g fill="none" stroke="#1A1B3C" strokeWidth="2" opacity=".85" transform="translate(28 -44)">
-        <circle cx="330" cy="118" r="42" />
-        <path d="M330 76v84M288 118h84M300 88l60 60M360 88l-60 60M330 160l-16 28M330 160l16 28" />
-      </g>
-      <g fill="#14163A">
-        <path d="M0 200v-34h22v-14h16v14h20v-26h26v26h18v34z" opacity=".8" />
-        <g transform="translate(176 0)">
-          <path d="M112 200v-140l6-20 6-26 6 26 6 20v140z" />
-          <rect x="114" y="46" width="20" height="20" rx="10" fill="#FBD58A" />
-          <path d="M124 50v8l5 3" stroke="#14163A" strokeWidth="1.6" fill="none" />
-        </g>
-        <path d="M136 200v-40h22v-12h18v12h22v40zM198 200v-22h24v22z" opacity=".92" />
-        <path d="M222 200v-50l5-14 5 14v8h34v-8l5-14 5 14v50h-10v-30h-34v30z" />
-        <path d="M232 160h34" stroke="#14163A" strokeWidth="3" />
-        <path d="M0 192h400v8H0z" />
-      </g>
+      <rect width="200" height="200" fill="url(#detceu)" />
+      <path d="M40 120 A60 60 0 0 1 160 120" fill="none" stroke="#ffffff" strokeOpacity=".15" strokeWidth="14" strokeLinecap="round" />
+      <path d="M40 120 A60 60 0 0 1 160 120" fill="none" stroke="#F3D58C" strokeWidth="14" strokeLinecap="round" strokeDasharray="140 200" />
+      <circle cx="100" cy="120" r="5" fill="#F3D58C" />
+      <path d="M100 120 L138 84" stroke="#F3D58C" strokeWidth="4" strokeLinecap="round" />
     </svg>
-  )
-}
-
-function CartaoMenu({ imagem, arte, foco, Icone, sobre, titulo, sub, destaque, grande, indice, onClick }) {
-  return (
-    <button onClick={onClick} style={{ animationDelay: `${indice * 55}ms` }}
-      className={`pressionavel animar-entrada group relative block overflow-hidden rounded-3xl bg-[#0E1733] text-left shadow-card ${grande ? 'col-span-2 h-52' : 'h-48'}`}>
-      {/* as capas têm a foto à esquerda e um painel azul à direita: amplia a partir da esquerda para a foto ocupar o cartão */}
-      {arte || (
-        <img src={`/capas/${imagem}.jpg`} alt="" style={{ objectPosition: foco, transformOrigin: '0% 30%' }}
-          className={`absolute inset-0 h-full w-full object-cover transition duration-500 ${grande ? 'scale-[1.7] group-hover:scale-[1.76]' : 'scale-[1.75] group-hover:scale-[1.82]'}`}
-          onError={(e) => { e.target.style.display = 'none' }} />
-      )}
-      <span className={`absolute inset-0 bg-gradient-to-t from-[#0A1124] to-transparent ${arte ? 'via-[#0A1124]/35' : 'via-[#0A1124]/55'}`} />
-      <span className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md">
-        <Icone size={20} />
-      </span>
-      {destaque != null && (
-        <span className="absolute right-4 top-4 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#F3D58C] px-2 text-sm font-bold text-[#14213D]">{destaque}</span>
-      )}
-      <span className={`absolute inset-x-4 bottom-4 flex items-end gap-3 ${grande ? 'justify-between' : ''}`}>
-        <span className="min-w-0">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F3D58C]">{sobre}</span>
-          <span className={`mt-0.5 block font-display font-semibold leading-tight text-white ${grande ? 'text-[25px]' : 'text-xl'}`}>{titulo}</span>
-          <span className="mt-1 block truncate text-[13px] text-white/75">{sub}</span>
-        </span>
-        {grande && (
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/95 transition group-hover:translate-x-0.5">
-            <ArrowRight size={19} className="text-[#14213D]" />
-          </span>
-        )}
-      </span>
-    </button>
   )
 }
 
@@ -87,10 +43,7 @@ export function AreaProfessor() {
   const [carregando, setCarregando] = useState(true)
   const [tela, setTela] = useState(null) // null | 'conteudo' | 'turmas' | 'config'
   const [stats, setStats] = useState({ turmas: 0, pendentes: 0 })
-  const [nivelInicial, setNivelInicial] = useState(null)
-  const [serieInicial, setSerieInicial] = useState(null)
-  const aulasConversa = useAulasConversa()
-  const seriesConversa = [...new Set(aulasConversa.map((a) => a.nivel))]
+  const detPendentes = useDetPendentes(professorId)
 
   const [notificacoes, setNotificacoes] = useState([])
   const [naoLidas, setNaoLidas] = useState(0)
@@ -140,7 +93,7 @@ export function AreaProfessor() {
     }
   }
 
-  const titulos = { conteudo: "Teacher's Books", turmas: 'My Classes', config: 'Settings', correcoes: 'Recent Corrections', deveres: 'Homework' }
+  const titulos = { det: 'DET Practice', conteudo: 'Books', turmas: 'My Classes', config: 'Settings', correcoes: 'Recent Corrections', deveres: 'Homework' }
   const titulo = tela === null ? 'Home' : titulos[tela]
 
   return (
@@ -209,24 +162,22 @@ export function AreaProfessor() {
 
             <div className="grid grid-cols-2 gap-3 pb-4">
               <CartaoMenu grande imagem="spark" foco="50% 18%" Icone={BookOpenText} indice={0}
-                sobre="Course" titulo="Teacher's books" sub="10 books + Heartbeat (cardiology) · lessons and class plans"
-                onClick={() => { setNivelInicial(null); setSerieInicial(null); setTela('conteudo') }} />
-              {seriesConversa.map((serie, k) => (
-                <CartaoMenu key={serie} grande arte={<ArteLondres />} Icone={MessagesSquare} indice={k + 1}
-                  sobre="Conversation classes" titulo={serie}
-                  sub={`${aulasConversa.filter((a) => a.nivel === serie).length} lessons · 60 min each`}
-                  onClick={() => { setNivelInicial(null); setSerieInicial(serie); setTela('conteudo') }} />
-              ))}
-              <CartaoMenu imagem="ignition" foco="50% 20%" Icone={ClipboardList} indice={seriesConversa.length + 1}
+                sobre="Library" titulo="Books" sub="English · Conversation · Medicine"
+                onClick={() => setTela('conteudo')} />
+              <CartaoMenu imagem="ignition" foco="50% 20%" Icone={ClipboardList} indice={1}
                 sobre={stats.pendentes > 0 ? 'To grade' : 'Students'} titulo="Homework"
                 sub={stats.pendentes > 0 ? `${stats.pendentes} waiting` : 'Who did it'}
                 destaque={stats.pendentes > 0 ? stats.pendentes : null} onClick={() => setTela('deveres')} />
-              <CartaoMenu imagem="momentum" foco="50% 25%" Icone={Users} indice={seriesConversa.length + 2}
+              <CartaoMenu arte={<ArteDet />} Icone={GraduationCap} indice={2}
+                sobre={detPendentes > 0 ? 'To grade' : 'Exam practice'} titulo="Duolingo Test"
+                sub={detPendentes > 0 ? `${detPendentes} waiting` : 'Mock tests · access'}
+                destaque={detPendentes > 0 ? detPendentes : null} onClick={() => setTela('det')} />
+              <CartaoMenu imagem="momentum" foco="50% 25%" Icone={Users} indice={2}
                 sobre="Teaching" titulo="My classes" sub={`${stats.turmas} ${stats.turmas === 1 ? 'class' : 'classes'}`}
                 onClick={() => setTela('turmas')} />
-              <CartaoMenu imagem="propulsion" foco="50% 18%" Icone={ClipboardCheck} indice={seriesConversa.length + 3}
+              <CartaoMenu imagem="propulsion" foco="50% 18%" Icone={ClipboardCheck} indice={3}
                 sobre="Feedback" titulo="Graded" sub="Recent corrections" onClick={() => setTela('correcoes')} />
-              <CartaoMenu imagem="synergy" foco="50% 22%" Icone={Settings} indice={seriesConversa.length + 4}
+              <CartaoMenu imagem="synergy" foco="50% 22%" Icone={Settings} indice={4}
                 sobre="Account" titulo="Settings" sub="Profile and theme" onClick={() => setTela('config')} />
             </div>
           </div>
@@ -237,8 +188,9 @@ export function AreaProfessor() {
             <button onClick={() => setTela(null)} className="flex items-center gap-1 text-sm text-ink-soft hover:text-ink mb-4 transition">
               <ChevronLeft size={16} /> Home
             </button>
-            {tela === 'conteudo' && <ConteudoProfessor key={serieInicial || nivelInicial || 'estante'} nivelInicial={nivelInicial} serieInicial={serieInicial} onSair={() => setTela(null)} />}
+            {tela === 'conteudo' && <ConteudoProfessor onSair={() => setTela(null)} />}
             {tela === 'deveres' && <DeveresTurmas professorId={professorId} />}
+            {tela === 'det' && <Suspense fallback={<p className="text-sm text-ink-soft">Loading…</p>}><DetProfessor professorId={professorId} /></Suspense>}
             {tela === 'turmas' && <MinhasTurmas professorId={professorId} />}
             {tela === 'correcoes' && <CorrecoesRecentes professorId={professorId} />}
             {tela === 'config' && (
