@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext'
 import { extensaoAudio } from '../lib/fala'
 import { Carregando } from '../components/Carregando'
 import { ChevronLeft, Timer, TimerOff, PlayCircle, Clock, Hourglass, BookOpen, Headphones, PenLine, Mic, X } from 'lucide-react'
-import { TIPOS, HABILIDADES, rotuloTentativa, montarTentativa, idsVistos, indexar, corrigirItem, temProdutivas, calcularNotas } from './montar'
+import { TIPOS, HABILIDADES, rotuloTentativa, montarTentativa, idsVistos, indexar, corrigirItem, temProdutivas, calcularNotas, ehAdaptativa, escolherAdaptativo } from './montar'
+import { Preparacao } from './Preparacao'
 import { COMPONENTES } from './Questoes'
 import { Resultado } from './Resultado'
 
@@ -76,7 +77,7 @@ export function DetAluno({ clienteId, onSair }) {
 
   if (tela === 'exame') {
     return (
-      <Exame tentativa={tentativa} B={B} comTempo={comTempo} uid={session.user.id}
+      <Exame tentativa={tentativa} B={B} banco={banco} vistos={idsVistos(historico.filter((x) => x.id !== tentativa.id))} comTempo={comTempo} uid={session.user.id}
         onSair={() => { setTela('inicio'); carregarHistorico() }}
         onConcluido={(t) => { setTentativa(t); setTela('resultado'); carregarHistorico() }} />
     )
@@ -86,9 +87,13 @@ export function DetAluno({ clienteId, onSair }) {
     return (
       <div className="animar-entrada">
         <button onClick={() => setTela('inicio')} className="flex items-center gap-1 text-sm text-ink-soft hover:text-ink mb-4"><ChevronLeft size={16} /> Duolingo English Test</button>
-        <Resultado tentativa={tentativa} B={B} />
+        <Resultado tentativa={tentativa} B={B} onAtualizada={(t) => { setTentativa(t); carregarHistorico() }} />
       </div>
     )
+  }
+
+  if (tela === 'intro' && plano.secao === 'adaptativo') {
+    return <Preparacao B={B} erro={erro} onVoltar={() => setTela('inicio')} onComecar={comecar} />
   }
 
   if (tela === 'intro') {
@@ -148,27 +153,18 @@ export function DetAluno({ clienteId, onSair }) {
         </div>
       ))}
 
-      <button onClick={() => { setPlano({ modo: 'simulado' }); setComTempo(true); setTela('intro') }}
-        className="pressionavel relative w-full rounded-3xl overflow-hidden mb-3 text-left shadow-card block bg-[#0E1733] px-5 py-6">
+      <button onClick={() => { setPlano({ modo: 'simulado', secao: 'adaptativo' }); setComTempo(true); setTela('intro') }}
+        className="pressionavel relative w-full rounded-3xl overflow-hidden mb-6 text-left shadow-card block bg-[#0E1733] px-5 py-6">
         <svg viewBox="0 0 200 100" className="absolute right-0 top-0 h-full opacity-30" aria-hidden="true">
           <path d="M20 95 A80 80 0 0 1 180 95" fill="none" stroke="#F3D58C" strokeWidth="10" strokeLinecap="round" strokeDasharray="190 300" />
           <path d="M20 95 A80 80 0 0 1 180 95" fill="none" stroke="#ffffff" strokeOpacity=".25" strokeWidth="10" strokeLinecap="round" />
         </svg>
-        <span className="relative block text-xs font-semibold uppercase tracking-widest text-[#F3D58C]">Mock test · ~50 min</span>
+        <span className="relative block text-xs font-semibold uppercase tracking-widest text-[#F3D58C]">Practice test · adaptive · ~1 hour</span>
         <span className="relative block font-display text-[26px] leading-tight font-semibold text-white mt-1">Take a full practice test</span>
-        <span className="relative block text-sm text-white/75 mt-1">
-          {ultimoSimulado ? `Last estimated score: ${ultimoSimulado.nota_estimada} / 160` : 'All 13 question types, with real time limits'}
+        <span className="relative block text-sm text-white/75 mt-1 pr-10">
+          {ultimoSimulado ? `Last score: ${ultimoSimulado.nota_estimada} / 160` : 'Same format as the real test. Questions get harder or easier as you answer, and you get your score right after.'}
         </span>
         <PlayCircle size={34} className="absolute right-5 bottom-5 text-white" />
-      </button>
-      <button onClick={() => { setPlano({ modo: 'simulado', secao: 'longo' }); setComTempo(true); setTela('intro') }}
-        className="pressionavel w-full flex items-center justify-between gap-3 rounded-2xl bg-surface shadow-card px-5 py-4 mb-6 text-left">
-        <span>
-          <span className="block text-xs font-semibold uppercase tracking-widest text-amber">Full-length test · ~1 h</span>
-          <span className="block font-display text-lg font-semibold text-ink mt-0.5">Same length as the real test</span>
-          <span className="block text-xs text-ink-soft mt-0.5">33 questions · for the last weeks before the exam</span>
-        </span>
-        <PlayCircle size={28} className="text-navy shrink-0" />
       </button>
 
       <h3 className="font-display text-lg font-semibold text-ink mb-3">Practice one question type</h3>
@@ -213,23 +209,44 @@ export function DetAluno({ clienteId, onSair }) {
 }
 
 // ------------------------------------------------------------------ o simulado em si
-function Exame({ tentativa, B, comTempo, uid, onSair, onConcluido }) {
-  const itens = tentativa.itens
+// Tela cheia, branca, só a questão, o relógio e o botão de seguir — como a prova.
+function Exame({ tentativa, B, banco, vistos, comTempo, uid, onSair, onConcluido }) {
+  const adaptativa = ehAdaptativa(tentativa)
   const [respostas, setRespostas] = useState(tentativa.respostas || {})
   // espelho síncrono: a questão pode chamar muda() e fim() no mesmo instante
   const respRef = useRef(tentativa.respostas || {})
   const avancouDe = useRef(-1)
-  const [pos, setPos] = useState(Math.min(tentativa.respostas?._pos || 0, itens.length - 1))
+  const [pos, setPos] = useState(Math.min(tentativa.respostas?._pos || 0, tentativa.itens.length - 1))
+  // prova adaptativa: a questão de cada lugar é escolhida ao chegar nele
+  const [itens, setItens] = useState(() => {
+    const base = tentativa.itens
+    if (!adaptativa) return base
+    const p = Math.min(tentativa.respostas?._pos || 0, base.length - 1)
+    if (base[p].refs?.length) return base
+    const novo = [...base]
+    novo[p] = escolherAdaptativo(banco, base, p, tentativa.respostas, B, vistos)
+    return novo
+  })
+  const itensRef = useRef(itens)
+  itensRef.current = itens
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
+  const [sair, setSair] = useState(false)
   const item = itens[pos]
   const Comp = COMPONENTES[item.tipo]
 
-  // sai da tela cheia do app sem perder: avisa se fechar a aba no meio
+  // guarda a 1ª escolha adaptativa (para continuar depois com a mesma questão)
+  useEffect(() => {
+    if (adaptativa && itens !== tentativa.itens) supabase.from('det_tentativas').update({ itens }).eq('id', tentativa.id).then(() => {})
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // avisa se fechar a aba no meio; trava a rolagem da página de trás
   useEffect(() => {
     const aviso = (e) => { e.preventDefault(); e.returnValue = '' }
     window.addEventListener('beforeunload', aviso)
-    return () => window.removeEventListener('beforeunload', aviso)
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('beforeunload', aviso); document.body.style.overflow = antes }
   }, [])
 
   function muda(parcial) {
@@ -250,13 +267,19 @@ function Exame({ tentativa, B, comTempo, uid, onSair, onConcluido }) {
     avancouDe.current = pos
     const novaPos = pos + 1
     if (novaPos < itens.length) {
+      let lista = itensRef.current
+      if (adaptativa && !lista[novaPos].refs?.length) {
+        lista = [...lista]
+        lista[novaPos] = escolherAdaptativo(banco, lista, novaPos, respRef.current, B, vistos)
+        setItens(lista)
+      }
       // guarda o andamento (para continuar depois) sem travar a próxima questão
       respRef.current = { ...respRef.current, _pos: novaPos }
       setRespostas(respRef.current)
-      supabase.from('det_tentativas').update({ respostas: respRef.current }).eq('id', tentativa.id)
+      supabase.from('det_tentativas').update({ respostas: respRef.current, ...(adaptativa ? { itens: lista } : {}) }).eq('id', tentativa.id)
         .then(({ error }) => error && setErro(`Not saved: ${error.message}`))
       setPos(novaPos)
-      window.scrollTo(0, 0)
+      document.getElementById('det-prova')?.scrollTo(0, 0)
       return
     }
     await concluir()
@@ -266,14 +289,16 @@ function Exame({ tentativa, B, comTempo, uid, onSair, onConcluido }) {
     setSalvando(true)
     const auto = {}
     const respostas = respRef.current
-    for (const it of itens) {
+    const lista = itensRef.current
+    for (const it of lista) {
       const a = corrigirItem(it, respostas[it.id], B)
       if (a) auto[it.id] = a
     }
-    const produtivo = temProdutivas(itens)
-    const notas = produtivo ? null : calcularNotas(itens, auto, {})
+    const produtivo = temProdutivas(lista)
+    const notas = produtivo ? null : calcularNotas(lista, auto, {})
     const dados = {
-      respostas: { ...respostas, _pos: itens.length },
+      itens: lista,
+      respostas: { ...respostas, _pos: lista.length },
       auto,
       status: produtivo ? 'aguardando' : 'auto',
       enviado_em: new Date().toISOString(),
@@ -285,24 +310,41 @@ function Exame({ tentativa, B, comTempo, uid, onSair, onConcluido }) {
     onConcluido(data)
   }
 
-  const secoes = itens.map((it) => it.tipo)
-  const nomeSecao = TIPOS[item.tipo].nome
-  const daSecao = secoes.filter((s) => s === item.tipo).length
-  const nNaSecao = secoes.slice(0, pos + 1).filter((s) => s === item.tipo).length
-
   return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <button onClick={onSair} className="flex items-center gap-1 text-sm text-ink-soft hover:text-ink"><ChevronLeft size={16} /> Save and exit</button>
-        <span className="text-xs text-ink-soft tabular-nums">{pos + 1} / {itens.length}</span>
-      </div>
-      <div className="h-1 rounded-full bg-line mb-5 overflow-hidden"><div className="h-full bg-navy transition-all" style={{ width: `${(pos / itens.length) * 100}%` }} /></div>
-      <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft mb-3">{nomeSecao}{daSecao > 1 ? ` · ${nNaSecao} of ${daSecao}` : ''}</p>
-      {erro && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">{erro}</p>}
-      {salvando
-        ? <p className="text-sm text-ink-soft py-10 text-center">Submitting your answers…</p>
-        : <Comp key={item.id} item={item} B={B} resp={respostas[item.id]} muda={muda} fim={proximo} comTempo={comTempo} enviarAudio={enviarAudio} />}
+    <div id="det-prova" className="det-prova fixed inset-0 z-[60] bg-white overflow-y-auto" role="region" aria-label={rotuloTentativa(tentativa)}>
+      <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-[#E5E5E5]">
+        <div className="max-w-4xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-lg bg-[#0E1733] text-[#F3D58C] text-[11px] font-bold grid place-items-center shrink-0">FF</span>
+            <span className="text-sm font-bold text-[#3C3C3C] truncate">English Test Practice</span>
+          </span>
+          <span className="flex items-center gap-4">
+            {!adaptativa && <span className="text-xs font-semibold text-[#777] tabular-nums">{pos + 1} / {itens.length}</span>}
+            <button onClick={() => setSair(true)} className="text-xs font-bold uppercase tracking-wider text-[#777] hover:text-[#3C3C3C]">Exit</button>
+          </span>
+        </div>
+        {/* na prova real não há contador de questões; aqui só uma linha discreta de progresso */}
+        <div className="h-[3px] bg-[#F0F0F0]"><div className="h-full bg-[#1CB0F6]/70 transition-all duration-500" style={{ width: `${(pos / itens.length) * 100}%` }} /></div>
+      </header>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-16">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#AFAFAF] mb-2">{TIPOS[item.tipo].nome}</p>
+        {erro && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">{erro}</p>}
+        {salvando
+          ? <p className="text-base text-[#777] py-16 text-center">Submitting your answers…</p>
+          : <Comp key={item.id} item={item} B={B} resp={respostas[item.id]} muda={muda} fim={proximo} comTempo={comTempo} enviarAudio={enviarAudio} />}
+      </main>
+      {sair && (
+        <div className="fixed inset-0 z-[70] bg-black/40 grid place-items-center p-4" onClick={() => setSair(false)}>
+          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <p className="text-lg font-bold text-[#3C3C3C] mb-2">Leave the test?</p>
+            <p className="text-sm text-[#777] mb-5">In the real test, leaving ends it. Here your answers are saved and you can continue later from this question.</p>
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setSair(false)} className="px-4 py-2.5 rounded-xl text-sm font-bold text-[#777] border-2 border-[#E5E5E5]">Stay</button>
+              <button onClick={onSair} className="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#3C3C3C]">Save and exit</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
-

@@ -35,31 +35,34 @@ export function fmt(s) {
 
 export function Relogio({ resta, total, rotulo }) {
   if (!total) return null
-  const pct = Math.max(0, Math.min(100, (resta / total) * 100))
   const pouco = resta <= Math.min(10, total * 0.2)
+  // como na prova: um relógio discreto no canto, que fica vermelho no fim
   return (
-    <div className="mb-5" role="timer" aria-label={`${rotulo || 'Time left'}: ${fmt(resta)}`}>
-      <div className="flex justify-between text-xs mb-1.5">
-        <span className="text-ink-soft">{rotulo || 'Time left'}</span>
-        <span className={`font-semibold tabular-nums ${pouco ? 'text-[#C2412F]' : 'text-ink'}`}>{fmt(resta)}</span>
-      </div>
-      <div className="h-1.5 rounded-full bg-line overflow-hidden">
-        <div className={`h-full rounded-full transition-[width] duration-300 ${pouco ? 'bg-[#C2412F]' : 'bg-amber'}`} style={{ width: `${pct}%` }} />
-      </div>
+    <div className="flex justify-end mb-3 -mt-1" role="timer" aria-label={`${rotulo || 'Time left'}: ${fmt(resta)}`}>
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums border-2 ${pouco ? 'text-[#EA2B2B] border-[#FFC1C1] bg-[#FFF0F0]' : 'text-[#4B4B4B] border-[#E5E5E5] bg-white'}`}>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
+        {rotulo && rotulo !== 'Time left' ? <span className="font-semibold text-xs uppercase tracking-wider opacity-70">{rotulo}</span> : null}
+        {fmt(resta)}
+      </span>
     </div>
   )
 }
 
+// Botão de seguir no estilo da prova: grande, em caixa alta, à direita
 function Botao({ children, onClick, disabled, variante = 'principal', className = '' }) {
-  const cores = variante === 'principal' ? 'bg-navy text-white' : 'bg-surface text-ink border border-line'
-  return (
+  const cores = variante === 'principal'
+    ? 'bg-[#1E2A4A] text-white shadow-[0_4px_0_#0B1226] active:translate-y-[2px] active:shadow-[0_2px_0_#0B1226]'
+    : 'bg-white text-[#4B4B4B] border-2 border-[#E5E5E5] shadow-[0_4px_0_#E5E5E5]'
+  const largo = /w-full/.test(className)
+  const btn = (
     <button onClick={onClick} disabled={disabled}
-      className={`pressionavel ${cores} text-sm font-semibold px-5 py-3 rounded-xl disabled:opacity-40 ${className}`}>{children}</button>
+      className={`${cores} text-[15px] font-bold uppercase tracking-[0.08em] px-8 py-3.5 rounded-2xl transition disabled:opacity-40 disabled:shadow-none ${largo ? className : className.replace(/\bmt-\S+/g, '')}`}>{children}</button>
   )
+  return largo ? btn : <div className={`flex justify-end ${(className.match(/\bmt-\S+/) || ['mt-6'])[0]}`}>{btn}</div>
 }
 
 function Enunciado({ children }) {
-  return <p className="font-display text-xl font-semibold text-ink mb-4">{children}</p>
+  return <p className="text-[22px] sm:text-2xl leading-snug font-bold text-[#3C3C3C] mb-5">{children}</p>
 }
 
 function contaPalavras(t) {
@@ -129,7 +132,7 @@ export function ReadSelect({ item, B, resp, muda, fim, comTempo }) {
       <Enunciado>Is this a real English word?</Enunciado>
       <p className="text-xs text-ink-soft mb-2">Word {idx + 1} of {item.refs.length}</p>
       <div key={palavra.id} className="animar-entrada rounded-2xl bg-surface shadow-card py-14 text-center mb-6">
-        <span className="font-display text-4xl font-semibold text-ink tracking-wide">{palavra.palavra}</span>
+        <span className="text-4xl font-bold text-[#3C3C3C] tracking-wide">{palavra.palavra}</span>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <button onClick={() => responder(false)} className="pressionavel flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface py-4 text-base font-semibold text-ink">
@@ -274,7 +277,7 @@ function EscolhaPalavra({ opcoes, valor, onEscolher }) {
         <ChevronDown size={15} aria-hidden="true" />
       </button>
       {aberto && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-3" onClick={() => setAberto(false)}>
+        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/45 p-3" onClick={() => setAberto(false)}>
           <div role="dialog" aria-label="Choose the missing word" onClick={(e) => e.stopPropagation()}
             className="animar-entrada w-full max-w-md rounded-2xl bg-surface p-4 shadow-xl">
             <p className="text-sm font-semibold text-ink-soft mb-3">Choose the missing word</p>
@@ -564,7 +567,7 @@ function Fala({ titulo, children, item, resp, muda, fim, comTempo, enviarAudio, 
       {children}
       <Gravador preparo={preparo} max={max} min={comTempo ? min : 0} comTempo={comTempo} enviarAudio={enviarAudio} nome={item.id}
         gravado={!!resp?.audio} aoGravar={(r) => muda(r)} />
-      <Botao onClick={fim} disabled={!resp?.audio} className="mt-4 w-full">Next</Botao>
+      <Botao onClick={fim} disabled={!resp?.audio} className="mt-4">Next</Botao>
     </div>
   )
 }
@@ -618,7 +621,7 @@ export function InteractiveSpeaking({ item, B, resp, muda, fim, comTempo, enviar
         <Gravador max={TIPOS_IS_MAX} min={0} comTempo={comTempo} enviarAudio={enviarAudio} nome={`${item.id}-${k}`} gravado={gravado} autoIniciar
           aoGravar={(r) => muda({ audios: { ...(resp?.audios || {}), [k]: r.audio }, transcricoes: { ...(resp?.transcricoes || {}), [k]: r.transcricao } })} />
       )}
-      <Botao onClick={seguir} disabled={!gravado} className="mt-4 w-full">{n + 1 < lista.length ? 'Next question' : 'Finish'}</Botao>
+      <Botao onClick={seguir} disabled={!gravado} className="mt-4">{n + 1 < lista.length ? 'Next question' : 'Finish'}</Botao>
     </div>
   )
 }

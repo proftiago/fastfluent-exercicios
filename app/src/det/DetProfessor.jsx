@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabaseClient'
 import { Carregando } from '../components/Carregando'
 import { EstadoVazio } from '../components/EstadoVazio'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { indexar, partesProdutivas, calcularNotas, faltamCorrigir } from './montar'
+import { indexar, partesProdutivas, faltamCorrigir } from './montar'
+import { notasDaTentativa, corrigirComIA } from './ia'
 import { carregarBanco, rotuloTentativa, StatusTentativa } from './DetAluno'
 import { RevisaoItem, Placar, Resultado } from './Resultado'
 
@@ -169,7 +170,16 @@ function CorrigirDet({ tentativa, B, onSalvo }) {
   const [erro, setErro] = useState('')
   const itens = tentativa.itens
   const faltam = faltamCorrigir(itens, correcao)
-  const notas = calcularNotas(itens, tentativa.auto, correcao)
+  const notas = notasDaTentativa({ ...tentativa, correcao }, B)
+  const [ia, setIa] = useState('')
+  async function corrigirIA() {
+    setErro(''); setIa('Scoring with AI…')
+    try {
+      const t = await corrigirComIA({ ...tentativa, correcao: {} }, B, (f, n) => setIa(`Scoring with AI… ${f}/${n}`))
+      setCorrecao(t.correcao); setIa('')
+      onSalvo()
+    } catch (e) { setIa(''); setErro(e.message) }
+  }
   const comProdutivas = itens.filter((it) => partesProdutivas(it).length)
   const soAuto = itens.filter((it) => !partesProdutivas(it).length)
 
@@ -180,7 +190,8 @@ function CorrigirDet({ tentativa, B, onSalvo }) {
     if (final) {
       Object.assign(dados, {
         status: 'corrigido', corrigido_em: new Date().toISOString(),
-        subnotas: notas.subnotas, nota_estimada: tentativa.modo === 'simulado' ? notas.nota : null,
+        subnotas: { ...notas.subnotas, ...(notas.integradas ? { _integradas: notas.integradas } : {}) },
+        nota_estimada: tentativa.modo === 'simulado' ? notas.nota : null,
       })
     }
     const { error } = await supabase.from('det_tentativas').update(dados).eq('id', tentativa.id)
@@ -193,11 +204,18 @@ function CorrigirDet({ tentativa, B, onSalvo }) {
     <div>
       <h2 className="font-display text-2xl font-semibold text-ink mb-4">{rotuloTentativa(tentativa)}</h2>
       <Placar subnotas={notas.subnotas} nota={faltam === 0 && tentativa.modo === 'simulado' ? notas.nota : null} />
-      <p className="text-xs text-ink-soft mb-3">Grade each answer from 0 to 5 (content, organization, vocabulary, grammar; for speaking also fluency and pronunciation). The estimated score updates as you grade.</p>
+      {tentativa.status === 'aguardando' && (
+        <button onClick={corrigirIA} disabled={!!ia} className="pressionavel mb-3 bg-navy text-white text-sm font-semibold px-4 py-2.5 rounded-xl disabled:opacity-60">{ia || 'Score everything with AI'}</button>
+      )}
+      <p className="text-xs text-ink-soft mb-3">Answers scored by AI show its grade; you can change any of them. Grade each answer from 0 to 5 (content, organization, vocabulary, grammar; for speaking also fluency and pronunciation). The estimated score updates as you grade.</p>
       <div className="space-y-2 mb-5">
         {comProdutivas.map((it) => (
           <RevisaoItem key={it.id} item={it} B={B} tentativa={tentativa} correcao={correcao} editavel aberto
-            onCorrigir={(chave, c) => setCorrecao((x) => ({ ...x, [chave]: c }))} />
+            onCorrigir={(chave, c) => setCorrecao((x) => {
+              // nota mudada pelo professor: o nível dado pela IA deixa de valer
+              const { nivel: _nivel, ia: _ia, ...resto } = c
+              return { ...x, [chave]: c.nota !== x[chave]?.nota ? resto : c }
+            })} />
         ))}
       </div>
       {soAuto.length > 0 && (

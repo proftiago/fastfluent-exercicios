@@ -16,6 +16,7 @@ sys.path.insert(0, AQUI)
 import conteudo as C
 import conteudo_cadernos as CC
 import conteudo_extra as CX
+import conteudo_niveis as CN
 
 PRACTICE = os.path.expanduser("~/Documents/fast-fluent/cadernos/det-practice/parts")
 AUDIO = os.path.join(APP, "public", "det", "audio")
@@ -184,16 +185,22 @@ def main():
         for real, falsa in C.RS[nivel] + CX.RS.get(nivel, []):
             rs.append(dict(id=hid("rs", real), palavra=real, real=True, nivel=nivel))
             rs.append(dict(id=hid("rs", falsa + "*"), palavra=falsa, real=False, nivel=nivel))
+    for nivel in CN.RS:
+        for real, falsa in CN.RS[nivel]:
+            rs.append(dict(id=hid("rs", real), palavra=real, real=True, nivel=nivel))
+            rs.append(dict(id=hid("rs", falsa + "*"), palavra=falsa, real=False, nivel=nivel))
     for w in C.RS_INVENTADAS:
         rs.append(dict(id=hid("rs", w + "*"), palavra=w, real=False, nivel="B1"))
     banco["rs"] = rs
 
-    banco["fib"] = ler_fib()
-    banco["rc"] = ler_rc()
+    banco["fib"] = ler_fib() + [fib_de(t, nivel, "Everyday" if nivel == "A2" else "Advanced")
+                                for nivel, lista in CN.FIB.items() for t in lista]
+    banco["rc"] = ler_rc() + [dict(id=hid("rc", txt), nivel=nivel, tema=tema, partes=rc_tokens(ctest(txt)))
+                              for nivel, tema, txt in CN.RC]
     banco["ir"] = [ir_de(d) for d in CC.IR + C.IR_NOVOS + CX.IR]
 
     lt = []
-    for i, (nivel, frase) in enumerate(CC.LT + C.LT_NOVOS + CX.LT):
+    for i, (nivel, frase) in enumerate(CC.LT + C.LT_NOVOS + CX.LT + CN.LT):
         i_d = hid("lt", frase)
         lt.append(dict(id=i_d, nivel=nivel, frase=frase, audio=audio(i_d, frase, VOZES_LT[i % len(VOZES_LT)])))
     banco["lt"] = lt
@@ -219,7 +226,9 @@ def main():
     banco["ss"] = [dict(id=hid("ss", p), pergunta=p) for p in C.SS + CX.SS]
 
     ids = [x["id"] for k, v in banco.items() for x in v]
-    assert len(ids) == len(set(ids)), "id repetido no banco"
+    import collections
+    rep = [i for i, c in collections.Counter(ids).items() if c > 1]
+    assert not rep, f"id repetido no banco: {rep}"
 
     os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
     json.dump(banco, open(SAIDA, "w"), ensure_ascii=False, separators=(",", ":"))

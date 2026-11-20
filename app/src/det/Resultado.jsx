@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { Check, X, ChevronDown, Hourglass } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, X, ChevronDown, Hourglass, Sparkles } from 'lucide-react'
 import { AudioResposta } from '../components/AudioResposta'
-import { TIPOS, HABILIDADES, partesProdutivas, calcularNotas, notaDitado, notaDestaque, rotuloTentativa } from './montar'
+import { TIPOS, HABILIDADES, partesProdutivas, calcularNotas, notaDitado, notaDestaque, rotuloTentativa, ehAdaptativa, qecr, INTEGRADAS, NIVEIS } from './montar'
+import { corrigirComIA } from './ia'
 
 // Resultado de uma tentativa (o aluno vê; o professor usa as mesmas peças para corrigir).
 
@@ -147,9 +148,9 @@ export const RUBRICA = [
 ]
 
 export function ParteProdutiva({ item, B, resp, parte, correcao, editavel, onCorrigir }) {
-  const texto = parte.resposta?.(resp)
-  const audio = parte.audio?.(resp)
   const c = correcao || {}
+  const texto = (parte.audio && c.transcricao) || parte.resposta?.(resp)
+  const audio = parte.audio?.(resp)
   return (
     <div className="border border-line rounded-xl p-3.5">
       <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft mb-2">{parte.rotulo}</p>
@@ -175,7 +176,7 @@ export function ParteProdutiva({ item, B, resp, parte, correcao, editavel, onCor
         </div>
       ) : c.nota != null ? (
         <div className="mt-2.5 flex items-start gap-2">
-          <span className="shrink-0 rounded-md bg-teal-soft text-teal text-xs font-bold px-2 py-1">{c.nota}/5</span>
+          <span className="shrink-0 rounded-md bg-teal-soft text-teal text-xs font-bold px-2 py-1">{c.nivel != null ? NIVEIS[Math.min(5, Math.max(0, Math.round(c.nivel) - 1))] : `${c.nota}/5`}</span>
           {c.comentario && <p className="text-sm text-teal">{c.comentario}</p>}
         </div>
       ) : null}
@@ -215,7 +216,121 @@ export function RevisaoItem({ item, B, tentativa, correcao, editavel, onCorrigir
   )
 }
 
-export function Resultado({ tentativa, B }) {
+// ------------------------------------------------------------------ relatório da prova adaptativa
+const FAIXAS = [['A1', 10, 35], ['A2', 40, 60], ['B1', 65, 95], ['B2', 100, 125], ['C1', 130, 150], ['C2', 155, 160]]
+const SIGNIFICADO = {
+  A1: 'Can understand and use very simple, familiar expressions and basic phrases.',
+  A2: 'Can understand frequently used expressions and communicate in simple, routine tasks.',
+  B1: 'Can deal with most everyday situations, describe experiences and give brief reasons and explanations.',
+  B2: 'Can interact with a degree of fluency and spontaneity and produce clear, detailed text on a wide range of subjects.',
+  C1: 'Can express ideas fluently and spontaneously and use language flexibly for social, academic and professional purposes.',
+  C2: 'Can understand virtually everything heard or read and express themselves precisely, even in complex situations.',
+}
+const pos160 = (n) => `${((n - 10) / 150) * 100}%`
+
+function Escala({ nota }) {
+  return (
+    <div className="mt-5">
+      <div className="relative h-2.5 rounded-full overflow-hidden flex">
+        {FAIXAS.map(([n, a, b], i) => (
+          <div key={n} className="h-full" style={{ width: `${((b - a + (i ? 5 : 0)) / 150) * 100}%`, background: ['#E8EDF7', '#D5DFF0', '#BCCDE9', '#9BB5DF', '#7799D1', '#557DC2'][i] }} />
+        ))}
+      </div>
+      <div className="relative h-5">
+        <span className="absolute -top-[18px] w-3.5 h-3.5 rounded-full bg-navy border-2 border-white shadow" style={{ left: `calc(${pos160(nota)} - 7px)` }} />
+        {FAIXAS.map(([n, a]) => <span key={n} className="absolute top-1 text-[10px] font-semibold text-ink-faint" style={{ left: pos160(a) }}>{n}</span>)}
+      </div>
+    </div>
+  )
+}
+
+function Barra({ nome, nota, desc }) {
+  return (
+    <div>
+      <div className="flex justify-between items-baseline mb-1.5">
+        <span className="text-sm font-semibold text-ink">{nome}{desc && <span className="text-[11px] font-normal text-ink-faint ml-1.5">{desc}</span>}</span>
+        <span className="text-lg font-bold text-ink tabular-nums">{nota ?? '—'}</span>
+      </div>
+      <div className="h-2 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full bg-navy" style={{ width: nota ? pos160(nota) : 0 }} /></div>
+    </div>
+  )
+}
+
+export function Relatorio({ tentativa }) {
+  const nota = tentativa.nota_estimada
+  const sub = tentativa.subnotas || {}
+  const integ = sub._integradas || {}
+  const nivel = qecr(nota)
+  return (
+    <div className="bg-surface rounded-3xl shadow-card overflow-hidden mb-5">
+      <div className="bg-[#0E1733] text-white px-6 pt-6 pb-5">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#F3D58C]">Overall score</p>
+        <div className="flex items-end gap-4 mt-1">
+          <span className="text-7xl font-bold tabular-nums leading-none">{nota}</span>
+          <span className="mb-2">
+            <span className="block text-sm text-white/70">out of 160</span>
+            <span className="inline-block mt-1 rounded-md bg-white/15 px-2 py-0.5 text-xs font-bold">CEFR {nivel}</span>
+          </span>
+        </div>
+        <p className="text-sm text-white/80 mt-3 max-w-md">{SIGNIFICADO[nivel]}</p>
+      </div>
+      <div className="px-6 pt-1 pb-6">
+        <Escala nota={nota} />
+        <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft mt-4 mb-3">Subscores</p>
+        <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4">
+          {Object.entries(HABILIDADES).map(([h, n]) => <Barra key={h} nome={n} nota={sub[h]?.nota} />)}
+        </div>
+        {Object.keys(integ).length > 0 && (
+          <>
+            <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft mt-6 mb-3">Integrated subscores</p>
+            <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4">
+              {Object.entries(INTEGRADAS).map(([k, g]) => <Barra key={k} nome={g.nome} desc={g.desc} nota={integ[k]} />)}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Corrige escrita e fala com IA logo depois do envio (uma vez por tentativa)
+function useCorrecaoIA(tentativa, B, onAtualizada) {
+  const [estado, setEstado] = useState(null) // null | { feitos, total, hab } | { erro }
+  const iniciada = useRef(null)
+  useEffect(() => {
+    if (tentativa.status !== 'aguardando' || iniciada.current === tentativa.id) return
+    iniciada.current = tentativa.id
+    setEstado({ feitos: 0, total: 1 })
+    corrigirComIA(tentativa, B, (feitos, total, hab) => setEstado({ feitos, total, hab }))
+      .then((t) => { setEstado(null); onAtualizada?.(t) })
+      .catch((e) => setEstado({ erro: e.message }))
+  }, [tentativa.id, tentativa.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  return estado
+}
+
+function Calculando({ estado }) {
+  if (estado.erro) {
+    return (
+      <div className="bg-amber-soft rounded-2xl px-5 py-4 mb-5 text-sm text-ink">
+        <p className="font-semibold mb-1 flex items-center gap-2"><Hourglass size={16} /> Your teacher will grade the writing and speaking</p>
+        <p className="text-ink-soft">The automatic scoring didn't work this time ({estado.erro}). Your answers are saved.</p>
+      </div>
+    )
+  }
+  const pct = estado.total ? Math.round((estado.feitos / estado.total) * 100) : 0
+  return (
+    <div className="bg-surface rounded-3xl shadow-card px-6 py-10 mb-5 text-center" role="status">
+      <Sparkles size={30} className="mx-auto text-amber animate-pulse" />
+      <p className="font-display text-2xl font-semibold text-ink mt-3">Calculating your score…</p>
+      <p className="text-sm text-ink-soft mt-1">{estado.hab === 'speaking' ? 'Listening to your speaking answers' : estado.hab === 'writing' ? 'Reading your writing' : 'Checking your answers'}. This takes up to a minute.</p>
+      <div className="h-1.5 rounded-full bg-line overflow-hidden max-w-xs mx-auto mt-5"><div className="h-full bg-amber transition-all duration-700" style={{ width: `${Math.max(8, pct)}%` }} /></div>
+    </div>
+  )
+}
+
+export function Resultado({ tentativa, B, onAtualizada }) {
+  const ia = useCorrecaoIA(tentativa, B, onAtualizada)
+  const adaptativa = ehAdaptativa(tentativa)
   const notas = tentativa.status === 'corrigido' || tentativa.status === 'auto'
     ? { subnotas: tentativa.subnotas, nota: tentativa.nota_estimada }
     : calcularNotas(tentativa.itens, tentativa.auto, {})
@@ -224,7 +339,9 @@ export function Resultado({ tentativa, B }) {
     <div>
       <p className="rotulo-aluno">{tentativa.modo === 'simulado' ? 'Result' : 'Practice result'}</p>
       <h2 className="font-display text-3xl font-semibold text-ink mt-1 mb-4">{titulo}</h2>
-      <Placar subnotas={notas.subnotas} nota={tentativa.modo === 'simulado' ? tentativa.nota_estimada : null} pendente={tentativa.status === 'aguardando'} />
+      {ia ? <Calculando estado={ia} />
+        : adaptativa && tentativa.nota_estimada ? <Relatorio tentativa={tentativa} />
+        : <Placar subnotas={notas.subnotas} nota={tentativa.modo === 'simulado' ? tentativa.nota_estimada : null} pendente={tentativa.status === 'aguardando'} />}
       {tentativa.feedback && (
         <div className="bg-teal-soft rounded-2xl px-4 py-3 mb-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-teal mb-1">Teacher's feedback</p>
@@ -237,7 +354,7 @@ export function Resultado({ tentativa, B }) {
           <RevisaoItem key={it.id} item={it} B={B} tentativa={tentativa} correcao={tentativa.correcao} aberto={tentativa.itens.length === 1} />
         ))}
       </div>
-      {tentativa.modo === 'simulado' && <p className="text-[11px] text-ink-faint">The estimated score is an approximation based on this practice test, on the 10–160 scale. It is not an official Duolingo English Test result.</p>}
+      {tentativa.modo === 'simulado' && <p className="text-[11px] text-ink-faint">The score is an estimate from this practice test, on the same 10–160 scale. Writing and speaking are scored automatically by AI and may be reviewed by your teacher. It is not an official Duolingo English Test result.</p>}
     </div>
   )
 }

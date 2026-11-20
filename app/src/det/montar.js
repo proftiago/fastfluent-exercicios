@@ -40,7 +40,7 @@ const PALAVRAS_RS = { curto: [3, 2], longo: [3, 3] } // por nível: [reais, fals
 const PERGUNTAS_IS = { simulado: 4, longo: 6, treino: 6 }
 
 export function rotuloTentativa(t) {
-  if (t.modo === 'simulado') return t.secao === 'longo' ? 'Full-length test' : 'Mock test'
+  if (t.modo === 'simulado') return t.secao === 'adaptativo' ? 'Practice test' : t.secao === 'longo' ? 'Full-length test' : 'Mock test'
   return TIPOS[t.secao]?.nome || 'Practice'
 }
 
@@ -87,6 +87,7 @@ function montarTipo(banco, tipo, n, vistos, modo) {
 }
 
 export function montarTentativa(banco, modo, secao, vistos) {
+  if (modo === 'simulado' && secao === 'adaptativo') return planoAdaptativo()
   const longo = modo === 'simulado' && secao === 'longo'
   const plano = longo ? SIMULADO_LONGO : modo === 'simulado' ? SIMULADO : [[secao, TREINO[secao]]]
   const usadosAgora = new Set(vistos)
@@ -232,4 +233,167 @@ export function calcularNotas(itens, auto, correcao) {
 
 export function faltamCorrigir(itens, correcao) {
   return itens.flatMap(partesProdutivas).filter((p) => correcao?.[p.chave]?.nota == null).length
+}
+
+
+// ================================================================== prova adaptativa
+// Como no DET: a dificuldade de cada questão depende de como o aluno foi nas
+// anteriores. O plano tem só os "lugares" (tipo de questão); a questão de cada
+// lugar é escolhida na hora (escolherAdaptativo) e gravada em itens[i].refs.
+//
+// Habilidade = número na escala dos níveis do QECR: A1=1, A2=2, B1=3, B2=4, C1=5, C2=6.
+export const NIVEIS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+const NUM = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }
+
+// Ordem da prova real: as questões curtas vêm misturadas (adaptativas), depois os
+// blocos interativos e, no fim, as duas amostras (Writing / Speaking Sample).
+const CURTAS = [['fib', 7], ['rc', 4], ['lt', 7], ['wap', 3], ['sap', 1], ['rts', 1]]
+const INTERATIVAS = [['ir', 2], ['il', 2], ['iw', 1], ['is', 1]]
+const AMOSTRAS = [['ws', 1], ['ss', 1]]
+
+function planoAdaptativo() {
+  const curtas = embaralhar(CURTAS.flatMap(([t, n]) => Array(n).fill(t)))
+  // o Read and Select abre a prova (calibra o nível inicial)
+  const tipos = ['rs', ...curtas, ...INTERATIVAS.flatMap(([t, n]) => Array(n).fill(t)), ...AMOSTRAS.map(([t]) => t)]
+  return tipos.map((tipo, i) => ({ id: `q${i + 1}`, tipo, refs: [] }))
+}
+
+export const ehAdaptativa = (t) => t?.modo === 'simulado' && t?.secao === 'adaptativo'
+
+// Probabilidade de acerto (modelo de Rasch) para habilidade th e dificuldade d
+const prob = (th, d) => 1 / (1 + Math.exp(-1.7 * (th - d)))
+
+// Estimativa por máxima verossimilhança com uma "âncora" fraca em B1+ (3.5):
+// obs = [{ d: dificuldade, s: acerto 0–1, w: peso }]
+export function estimarHabilidade(obs, ancora = 3.5) {
+  let melhor = ancora, max = -Infinity
+  for (let th = 0.5; th <= 6.5; th += 0.02) {
+    let ll = -((th - ancora) ** 2) / (2 * 1.6 ** 2)
+    for (const o of obs) {
+      const p = Math.min(0.999, Math.max(0.001, prob(th, o.d)))
+      ll += (o.w ?? 1) * (o.s * Math.log(p) + (1 - o.s) * Math.log(1 - p))
+    }
+    if (ll > max) { max = ll; melhor = th }
+  }
+  return Math.round(melhor * 100) / 100
+}
+
+// Observações de um item já respondido, para o estimador
+export function observacoes(item, resp, B) {
+  if (!item.refs?.length) return []
+  if (item.tipo === 'rs') {
+    // cada palavra conta: saber que "inexorable" é real vale mais que "table"
+    return item.refs.map((id) => ({ d: NUM[B[id].nivel] - (B[id].real ? 0 : 0.6), s: resp?.[id] === B[id].real ? 1 : 0, w: 0.35, h: 'reading' }))
+  }
+  const a = corrigirItem(item, resp, B)
+  if (!a || !a.total) return []
+  const ref = B[item.refs[0]]
+  const d = NUM[ref.nivel] ?? 3.5
+  const peso = { fib: 1, rc: 2, lt: 1, ir: 3, il: 3 }[item.tipo] ?? 1
+  return [{ d, s: a.acertos / a.total, w: peso, h: TIPOS[item.tipo].habilidade }]
+}
+
+export function habilidadeAtual(itens, respostas, B, ate) {
+  const obs = itens.slice(0, ate).flatMap((it) => observacoes(it, respostas?.[it.id], B))
+  return estimarHabilidade(obs)
+}
+
+// Escolhe a questão do lugar `pos` perto da habilidade atual, sem repetir
+export function escolherAdaptativo(banco, itens, pos, respostas, B, vistos) {
+  const it = itens[pos]
+  if (it.refs?.length) return it
+  const th = habilidadeAtual(itens, respostas, B, pos)
+  const usados = new Set([...vistos, ...itens.flatMap((x) => x.refs || [])])
+  const perto = (lista, n) => {
+    const novos = lista.filter((x) => !usados.has(x.id))
+    const pool = novos.length >= n ? novos : lista
+    // ordena pela distância até a habilidade, com um pouco de sorte para variar
+    return embaralhar(pool)
+      .map((x) => ({ x, dist: Math.abs((NUM[x.nivel] ?? 3.5) - th) + Math.random() * 0.35 }))
+      .sort((a, b) => a.dist - b.dist).slice(0, n).map((o) => o.x)
+  }
+  let refs, extra = {}
+  switch (it.tipo) {
+    case 'rs': {
+      // 18 palavras: metade reais, metade inventadas, de níveis em volta da estimativa
+      const out = []
+      for (const nivel of NIVEIS) {
+        const doNivel = banco.rs.filter((w) => w.nivel === nivel)
+        if (!doNivel.length) continue
+        const n = nivel === 'A2' || nivel === 'C2' ? 2 : 3
+        out.push(...escolher(doNivel.filter((w) => w.real), n, usados), ...escolher(doNivel.filter((w) => !w.real), n - 1, usados))
+      }
+      refs = embaralhar(out).slice(0, 18).map((w) => w.id)
+      break
+    }
+    case 'wap': case 'sap': refs = escolher(banco.fotos, 1, usados).map((f) => f.id); break
+    case 'iw': case 'ws': case 'ss': case 'rts': refs = escolher(banco[it.tipo], 1, usados).map((x) => x.id); break
+    case 'is': {
+      const b = escolher(banco.is, 1, usados)[0]
+      refs = [b.id]
+      extra = { perguntas: embaralhar(b.perguntas.map((_, k) => k)).slice(0, PERGUNTAS_IS.longo).sort() }
+      break
+    }
+    default: refs = perto(banco[it.tipo], 1).map((x) => x.id)
+  }
+  return { ...it, refs, ...extra, alvo: th }
+}
+
+// ------------------------------------------------------------------ notas no estilo do relatório oficial
+// Nível (1–6) → escala 10–160. Pontos de referência pelos centros das faixas
+// do QECR que o DET usa (A2 40–60, B1 65–95, B2 100–125, C1 130–150, C2 155–160).
+const ANCORAS = [[0.5, 10], [1, 25], [2, 50], [3, 80], [4, 112.5], [5, 140], [6, 157.5], [6.5, 160]]
+export function nivelParaNota(th) {
+  if (th == null || Number.isNaN(th)) return null
+  for (let i = 1; i < ANCORAS.length; i++) {
+    const [x0, y0] = ANCORAS[i - 1], [x1, y1] = ANCORAS[i]
+    if (th <= x1) return Math.max(10, Math.min(160, Math.round((y0 + ((Math.max(th, x0) - x0) / (x1 - x0)) * (y1 - y0)) / 5) * 5))
+  }
+  return 160
+}
+
+export function qecr(nota) {
+  if (nota == null) return null
+  if (nota >= 155) return 'C2'
+  if (nota >= 130) return 'C1'
+  if (nota >= 100) return 'B2'
+  if (nota >= 65) return 'B1'
+  if (nota >= 40) return 'A2'
+  return 'A1'
+}
+
+export const INTEGRADAS = {
+  literacy: { nome: 'Literacy', de: ['reading', 'writing'], desc: 'Read and write' },
+  comprehension: { nome: 'Comprehension', de: ['reading', 'listening'], desc: 'Read and listen' },
+  conversation: { nome: 'Conversation', de: ['listening', 'speaking'], desc: 'Listen and speak' },
+  production: { nome: 'Production', de: ['writing', 'speaking'], desc: 'Write and speak' },
+}
+
+const arred5 = (x) => Math.max(10, Math.min(160, Math.round(x / 5) * 5))
+
+// Notas da prova adaptativa: leitura e escuta pela habilidade estimada nas
+// questões objetivas; escrita e fala pelo nível que a correção (IA ou professor)
+// deu a cada resposta. correcao[chave] = { nota 0–5, nivel 1–6 }
+export function calcularNotasAdaptativa(itens, respostas, correcao, B) {
+  const obs = itens.flatMap((it) => observacoes(it, respostas?.[it.id], B))
+  const sub = {}
+  for (const h of ['reading', 'listening']) {
+    const o = obs.filter((x) => x.h === h)
+    if (o.length) sub[h] = nivelParaNota(estimarHabilidade(o))
+  }
+  for (const h of ['writing', 'speaking']) {
+    const ns = itens.flatMap(partesProdutivas).filter((p) => p.habilidade === h)
+      .map((p) => correcao?.[p.chave]).filter((c) => c && c.nota != null)
+      .map((c) => (c.nivel != null ? c.nivel : 1 + c.nota) ) // sem nível: 0–5 → A1–C2
+    if (ns.length) sub[h] = nivelParaNota(ns.reduce((a, b) => a + b, 0) / ns.length)
+  }
+  const hs = Object.values(sub)
+  const nota = hs.length === 4 ? arred5(hs.reduce((a, b) => a + b, 0) / 4) : null
+  const integradas = {}
+  for (const [k, g] of Object.entries(INTEGRADAS)) {
+    if (g.de.every((h) => sub[h] != null)) integradas[k] = arred5((sub[g.de[0]] + sub[g.de[1]]) / 2)
+  }
+  const subnotas = {}
+  for (const [h, n] of Object.entries(sub)) subnotas[h] = { nota: n, pct: Math.round(((n - 10) / 150) * 100) }
+  return { subnotas, integradas, nota, nivel: qecr(nota) }
 }
