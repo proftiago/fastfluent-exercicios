@@ -568,13 +568,13 @@ export function LicaoCaderno({ nivel, trio, licao, onTrocarLicao, clienteId, abr
           {item?.parte && <TelaParte key={item.chave} item={item} ehProfessor={ehProfessor} voz={voz} />}
           {item?.bloco && <TelaTexto bloco={item.bloco} />}
           {tela.tipo === 'wrapup' && <TelaWrapup perguntas={wrapup} ehProfessor={ehProfessor} voz={voz} />}
-          {tela.tipo === 'exercicios' && <ListaExercicios clienteId={clienteId} nivel={nivel} licao={licao} />}
+          {tela.tipo === 'exercicios' && <ListaExercicios clienteId={clienteId} nivel={nivel} licao={licao} dentroDaLicao />}
 
           <div className="flex items-center gap-3 mt-8">
             {anterior && (
               <button onClick={() => abrir(anterior)}
                 className="h-12 px-4 rounded-full border border-line-strong text-ink text-sm flex items-center gap-1.5">
-                <ArrowLeft size={16} /> Back
+                <ArrowLeft size={16} /> Previous
               </button>
             )}
             {proximo ? (

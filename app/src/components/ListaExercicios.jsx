@@ -12,7 +12,7 @@ import { Carregando } from './Carregando'
 
 const ICONES = { perguntas_respostas: MessageCircleQuestion, interpretacao_texto: BookOpenText, criar_perguntas: Shuffle, fluencia: Mic, vocabulario: Layers }
 
-export function ListaExercicios({ clienteId, nivel, licao }) {
+export function ListaExercicios({ clienteId, nivel, licao, dentroDaLicao = false }) {
   const [exercicios, setExercicios] = useState([])
   const [tentativas, setTentativas] = useState({})
   const [carregando, setCarregando] = useState(true)
@@ -83,7 +83,7 @@ export function ListaExercicios({ clienteId, nivel, licao }) {
     if (lista.length === 0) return null
     return (
       <div className="space-y-2">
-        <h3 className="font-display text-sm font-semibold text-ink-soft uppercase tracking-wide">{titulo}</h3>
+        {!(dentroDaLicao && titulo === 'Homework') && <h3 className="font-display text-sm font-semibold text-ink-soft uppercase tracking-wide">{titulo}</h3>}
         <div className="space-y-2">
           {lista.map((ex) => {
             const Icon = ICONES[ex.tipo]
@@ -111,7 +111,7 @@ export function ListaExercicios({ clienteId, nivel, licao }) {
                         <Star size={12} /> best {tentativa.nota}/10
                       </span>
                     ) : (
-                      <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-amber-soft text-amber shrink-0">start</span>
+                      <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-amber-soft text-amber shrink-0">Start</span>
                     )
                   ) : tentativa ? (
                     tentativa.status === 'pendente' ? (

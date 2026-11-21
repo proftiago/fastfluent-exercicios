@@ -234,12 +234,12 @@ export function AreaAluno() {
 
           {clienteId && tema !== 'kids' && (
             <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1 bg-white/10 rounded-full px-2.5 py-1">
-                <Flame size={13} className="text-amber" />
+              <div className="flex items-center gap-1 bg-white/15 rounded-full px-2.5 py-1">
+                <Flame size={13} className="fill-amber text-amber" />
                 <span className="text-xs font-bold text-white">{streak}</span>
               </div>
-              <div className="flex items-center gap-1 bg-white/10 rounded-full px-2.5 py-1">
-                <Star size={13} className="text-amber" />
+              <div className="flex items-center gap-1 bg-white/15 rounded-full px-2.5 py-1">
+                <Star size={13} className="fill-amber text-amber" />
                 <span className="text-xs font-bold text-white">{xp}</span>
               </div>
             </div>
