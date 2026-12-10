@@ -19,6 +19,7 @@ import { InicioCaderno, InicioTrilha, CartaoDet } from './InicioAluno'
 import { ordenarLivros, nomeLivro } from './LivrosGrid'
 import { LicaoCaderno } from './LicaoCaderno'
 import { dataLocal } from '../lib/datas'
+import { Novidades, deveMostrarNovidades } from './Novidades'
 
 const DetAluno = lazy(() => import('../det/DetAluno').then((m) => ({ default: m.DetAluno })))
 
@@ -71,6 +72,7 @@ export function AreaAluno() {
   const [telaAtiva, setTelaAtiva] = useState('aprender')
   const [comemoracaoLivro, setComemoracaoLivro] = useState(null)
   const [temDet, setTemDet] = useState(false)
+  const [verNovidades, setVerNovidades] = useState(deveMostrarNovidades)
 
   const [livroSel, setLivroSel] = useState(null)
   const [blocoSel, setBlocoSel] = useState(null)
@@ -406,6 +408,10 @@ export function AreaAluno() {
             </button>
           </div>
         </nav>
+      )}
+
+      {verNovidades && clienteId && !carregando && tema !== 'kids' && !comemoracaoLivro && (
+        <Novidades nome={primeiroNome} onFechar={() => setVerNovidades(false)} />
       )}
 
       {comemoracaoLivro && (
