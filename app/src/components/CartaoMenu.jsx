@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
+import { corLivro } from '../lib/coresLivros'
 
-// Cartão do menu inicial: a arte vem das capas dos livros, recortada na parte da foto
 export function ArteLondres() {
   // Arte própria: pôr do sol sobre Londres, com o Big Ben, a roda-gigante e a Tower Bridge
   return (
@@ -32,31 +32,56 @@ export function ArteLondres() {
   )
 }
 
-export function CartaoMenu({ imagem, arte, foco, Icone, sobre, titulo, sub, destaque, grande, indice, onClick }) {
+// Ornamento das capas minimalistas: o arco de voo (ou o ECG do Heartbeat)
+function Ornamento({ cor, ecg }) {
+  if (ecg) {
+    return (
+      <svg viewBox="0 0 320 200" preserveAspectRatio="xMaxYMin meet" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <path d="M120 70 H210 L222 40 L236 104 L250 22 L262 70 H340" fill="none" stroke={cor.tinta} strokeOpacity=".55" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="262" cy="70" r="6" fill={cor.ponto} />
+      </svg>
+    )
+  }
   return (
-    <button onClick={onClick} style={{ animationDelay: `${indice * 55}ms` }}
-      className={`pressionavel animar-entrada group relative block overflow-hidden rounded-3xl bg-[#0E1733] text-left shadow-card ${grande ? 'col-span-2 h-52' : 'h-48'}`}>
-      {/* as capas têm a foto à esquerda e um painel azul à direita: amplia a partir da esquerda para a foto ocupar o cartão */}
-      {arte || (
-        <img src={`/capas/${imagem}.jpg`} alt="" style={{ objectPosition: foco, transformOrigin: '0% 30%' }}
-          className={`absolute inset-0 h-full w-full object-cover transition duration-500 ${grande ? 'scale-[1.7] group-hover:scale-[1.76]' : 'scale-[1.75] group-hover:scale-[1.82]'}`}
-          onError={(e) => { e.target.style.display = 'none' }} />
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMaxYMin meet" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <path d="M150 96 Q 230 30 340 14" fill="none" stroke={cor.tinta} strokeOpacity=".35" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
+      <path d="M150 96 Q 176 74 204 58" fill="none" stroke={cor.tinta} strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="204" cy="58" r="7" fill={cor.ponto} />
+    </svg>
+  )
+}
+
+// Cartão do menu do professor, no mesmo visual das capas: cor chapada do livro + arco.
+// `imagem` = nome do livro em minúsculas (dá a cor); `arte` = ilustração própria (Londres, DET).
+export function CartaoMenu({ imagem, arte, Icone, sobre, titulo, sub, destaque, grande, indice, onClick }) {
+  const nomeLivro = imagem ? imagem[0].toUpperCase() + imagem.slice(1) : null
+  const cor = corLivro(nomeLivro)
+  const claro = cor.tinta !== '#FFFFFF'
+  return (
+    <button onClick={onClick} style={{ animationDelay: `${indice * 55}ms`, background: cor.fundo, color: cor.tinta }}
+      className={`pressionavel animar-entrada group relative block overflow-hidden rounded-3xl text-left ${grande ? 'col-span-2 h-44' : 'h-40'}`}>
+      {arte ? (
+        <>
+          {arte}
+          <span className="absolute inset-0 bg-gradient-to-t from-[#0A1124]/80 via-[#0A1124]/20 to-transparent" />
+        </>
+      ) : (
+        <Ornamento cor={cor} ecg={imagem === 'heartbeat'} />
       )}
-      <span className={`absolute inset-0 bg-gradient-to-t from-[#0A1124] to-transparent ${arte ? 'via-[#0A1124]/35' : 'via-[#0A1124]/55'}`} />
-      <span className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md">
-        <Icone size={20} />
+      <span className={`absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full ${claro ? 'bg-black/10' : 'bg-white/15'}`}>
+        <Icone size={19} />
       </span>
       {destaque != null && (
-        <span className="absolute right-4 top-4 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#F3D58C] px-2 text-sm font-bold text-[#14213D]">{destaque}</span>
+        <span className="absolute right-4 top-4 flex h-7 min-w-7 items-center justify-center rounded-full bg-white px-2 text-sm font-bold text-[#14213D]">{destaque}</span>
       )}
       <span className={`absolute inset-x-4 bottom-4 flex items-end gap-3 ${grande ? 'justify-between' : ''}`}>
         <span className="min-w-0">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F3D58C]">{sobre}</span>
-          <span className={`mt-0.5 block font-display font-semibold leading-tight text-white ${grande ? 'text-[25px]' : 'text-xl'}`}>{titulo}</span>
-          <span className="mt-1 block truncate text-[13px] text-white/75">{sub}</span>
+          <span className={`block text-[13px] font-medium ${claro ? 'opacity-75' : 'opacity-80'}`}>{sobre}</span>
+          <span className={`block font-display font-semibold leading-tight ${grande ? 'text-[26px]' : 'text-xl'}`}>{titulo}</span>
+          <span className={`mt-0.5 block truncate text-[13px] ${claro ? 'opacity-75' : 'opacity-80'}`}>{sub}</span>
         </span>
         {grande && (
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/95 transition group-hover:translate-x-0.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white transition group-hover:translate-x-0.5">
             <ArrowRight size={19} className="text-[#14213D]" />
           </span>
         )}
@@ -64,4 +89,3 @@ export function CartaoMenu({ imagem, arte, foco, Icone, sobre, titulo, sub, dest
     </button>
   )
 }
-

@@ -9,6 +9,7 @@ import { DeveresTurmas } from './DeveresTurmas'
 import { LogOut, ChevronLeft, BookOpenText, Users, Bell, X, Settings, Camera, ClipboardCheck, ClipboardList } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import logoBranco from '../assets/logo-branco.png'
+import logoNavy from '../assets/logo-navy.png'
 import { CartaoMenu } from './CartaoMenu'
 import { lazy, Suspense } from 'react'
 import { useDetPendentes } from '../det/pendentes'
@@ -21,15 +22,12 @@ const CHAVE_ULTIMA_VISTA = 'ff_ultima_notif_vista'
 // Arte do cartão do simulador DET: o "medidor" da nota 10–160
 function ArteDet() {
   return (
-    <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="detceu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1B2C5A" /><stop offset="1" stopColor="#0B1430" /></linearGradient>
-      </defs>
-      <rect width="200" height="200" fill="url(#detceu)" />
-      <path d="M40 120 A60 60 0 0 1 160 120" fill="none" stroke="#ffffff" strokeOpacity=".15" strokeWidth="14" strokeLinecap="round" />
-      <path d="M40 120 A60 60 0 0 1 160 120" fill="none" stroke="#F3D58C" strokeWidth="14" strokeLinecap="round" strokeDasharray="140 200" />
-      <circle cx="100" cy="120" r="5" fill="#F3D58C" />
-      <path d="M100 120 L138 84" stroke="#F3D58C" strokeWidth="4" strokeLinecap="round" />
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMaxYMin meet" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <rect x="-400" width="1000" height="200" fill="#24305E" />
+      <path d="M232 70 A42 42 0 0 1 316 70" fill="none" stroke="#ffffff" strokeOpacity=".18" strokeWidth="8" strokeLinecap="round" />
+      <path d="M232 70 A42 42 0 0 1 300 38" fill="none" stroke="#FFE3A3" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="274" cy="70" r="4" fill="#FFE3A3" />
+      <path d="M274 70 L296 50" stroke="#FFE3A3" strokeWidth="3" strokeLinecap="round" />
     </svg>
   )
 }
@@ -99,27 +97,26 @@ export function AreaProfessor() {
   return (
     // mesmo visual Caderno do aluno: o tema claro/escuro do professor usa os tokens do aluno
     <div data-tema={tema === 'escuro' ? 'escuro' : 'claro'} className="min-h-screen bg-paper">
-      <header className="bg-navy relative">
-        <div className="max-w-2xl mx-auto px-4 py-5 flex justify-between items-center">
-          <div>
-            <img src={logoBranco} alt="Fast Fluent" className="h-4 w-auto mb-1" />
-            <h1 className="font-display text-xl font-semibold text-white">{titulo}</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <button onClick={abrirNotificacoes} className="relative text-white/70 hover:text-white transition">
+      <header className="bg-paper relative">
+        <div className="max-w-2xl mx-auto px-4 pt-5 pb-1 flex justify-between items-center">
+          <button onClick={() => setTela(null)} aria-label="Home" className="-ml-1 p-1 rounded-lg">
+            <img src={tema === 'escuro' ? logoBranco : logoNavy} alt="Fast Fluent" className="h-6 w-auto" />
+          </button>
+          <div className="flex items-center gap-1">
+            <button onClick={abrirNotificacoes} aria-label="Updates" className="relative w-11 h-11 flex items-center justify-center rounded-full text-ink-soft hover:text-ink transition">
               <Bell size={20} />
               {naoLidas > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-amber text-navy-deep text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                <span className="absolute top-1.5 right-1.5 bg-amber text-navy-deep text-[11px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
                   {naoLidas > 9 ? '9+' : naoLidas}
                 </span>
               )}
             </button>
-            <button onClick={signOut} className="text-white/70 hover:text-white transition"><LogOut size={18} /></button>
+            <button onClick={signOut} aria-label="Sign out" className="w-11 h-11 flex items-center justify-center rounded-full text-ink-soft hover:text-ink transition"><LogOut size={19} /></button>
           </div>
         </div>
 
         {mostrarNotificacoes && (
-          <div className="absolute right-4 top-16 w-80 max-w-[90vw] bg-surface rounded-2xl shadow-card border border-line z-20 overflow-hidden">
+          <div className="absolute right-4 top-[68px] w-80 max-w-[90vw] bg-surface rounded-2xl shadow-card border border-line z-20 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-line">
               <p className="text-sm font-semibold text-ink">Updates</p>
               <button onClick={() => setMostrarNotificacoes(false)} className="text-ink-soft hover:text-ink"><X size={16} /></button>
@@ -155,8 +152,8 @@ export function AreaProfessor() {
                 <p className="text-sm text-ink-soft">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                 <p className="font-display text-3xl font-semibold text-ink mt-1">Hi, {(nome || 'teacher').split(' ')[0]}.</p>
               </div>
-              <button onClick={() => setTela('config')} aria-label="Settings" className="w-11 h-11 rounded-full bg-navy overflow-hidden flex items-center justify-center shrink-0">
-                {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" /> : <Camera size={16} className="text-white/70" />}
+              <button onClick={() => setTela('config')} aria-label="Settings" className="w-11 h-11 rounded-full bg-surface border border-line overflow-hidden flex items-center justify-center shrink-0">
+                {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" /> : <Camera size={16} className="text-ink-soft" />}
               </button>
             </div>
 
@@ -185,9 +182,10 @@ export function AreaProfessor() {
 
         {!carregando && professorId && tela !== null && (
           <div className="animar-entrada" key={tela}>
-            <button onClick={() => setTela(null)} className="flex items-center gap-1 text-sm text-ink-soft hover:text-ink mb-4 transition">
-              <ChevronLeft size={16} /> Home
+            <button onClick={() => setTela(null)} className="flex items-center gap-1 min-h-11 -ml-1 text-sm text-ink-soft hover:text-ink transition">
+              <ChevronLeft size={18} /> Home
             </button>
+            {tela === 'conteudo' ? <div className="mb-3" /> : <h1 className="font-display text-3xl font-semibold text-ink mb-5">{titulo}</h1>}
             {tela === 'conteudo' && <ConteudoProfessor onSair={() => setTela(null)} />}
             {tela === 'deveres' && <DeveresTurmas professorId={professorId} />}
             {tela === 'det' && <Suspense fallback={<p className="text-sm text-ink-soft">Loading…</p>}><DetProfessor professorId={professorId} /></Suspense>}
