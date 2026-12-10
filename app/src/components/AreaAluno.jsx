@@ -14,6 +14,7 @@ import { Comemoracao } from './Comemoracao'
 import { LogOut, BookOpenText, ListChecks, Rocket, Flame, Star, User, CalendarCheck } from 'lucide-react'
 import { Carregando } from './Carregando'
 import logoBranco from '../assets/logo-branco.png'
+import logoNavy from '../assets/logo-navy.png'
 import { useTemaAluno, temaPadraoPorFaixa } from '../context/TemaAluno'
 import { InicioCaderno, InicioTrilha, CartaoDet } from './InicioAluno'
 import { ordenarLivros, nomeLivro } from './LivrosGrid'
@@ -252,30 +253,32 @@ export function AreaAluno() {
 
   return (
     <div data-tema={tema} className={`min-h-screen bg-paper ${licaoSel && tema !== 'kids' ? 'pb-6' : 'pb-20'}`}>
-      <header className="bg-navy">
-        <div className="max-w-2xl mx-auto px-4 py-4 flex justify-between items-center gap-2">
-          <button onClick={irParaHome} className="flex items-center shrink-0">
-            <img src={logoBranco} alt="Fast Fluent" className="h-7 w-auto" />
-          </button>
-
-          {clienteId && tema !== 'kids' && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1.5 bg-white/15 rounded-full px-3 py-1.5" title="Dias seguidos estudando">
+      {tema === 'kids' ? (
+        <header className="bg-navy">
+          <div className="max-w-2xl mx-auto px-4 py-4 flex justify-between items-center gap-2">
+            <button onClick={irParaHome} className="flex items-center shrink-0">
+              <img src={logoBranco} alt="Fast Fluent" className="h-7 w-auto" />
+            </button>
+            <button onClick={signOut} aria-label="Sair" className="text-white/70 hover:text-white transition p-1.5">
+              <LogOut size={18} />
+            </button>
+          </div>
+        </header>
+      ) : (
+        <header className="bg-paper">
+          <div className="max-w-2xl mx-auto px-4 pt-5 pb-1 flex justify-between items-center gap-2">
+            <button onClick={irParaHome} aria-label="Início" className="flex items-center shrink-0 -ml-1 p-1 rounded-lg">
+              <img src={tema === 'escuro' ? logoBranco : logoNavy} alt="Fast Fluent" className="h-6 w-auto" />
+            </button>
+            {clienteId && (
+              <div className="flex items-center gap-1.5 bg-surface border border-line rounded-full px-3 py-1.5" title="Dias seguidos estudando">
                 <Flame size={15} className="fill-amber text-amber" />
-                <span className="text-sm font-bold text-white">{streak} {streak === 1 ? 'dia' : 'dias'}</span>
+                <span className="text-sm font-semibold text-ink">{streak} {streak === 1 ? 'dia' : 'dias'}</span>
               </div>
-            </div>
-          )}
-
-          {tema === 'kids' && (
-            <div className="flex items-center gap-1 shrink-0">
-              <button onClick={signOut} aria-label="Sair" className="text-white/70 hover:text-white transition p-1.5">
-                <LogOut size={18} />
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
+            )}
+          </div>
+        </header>
+      )}
 
       <main className="max-w-2xl mx-auto px-4 py-6">
         {telaAtiva === 'det' && clienteId ? (
