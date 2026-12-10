@@ -128,7 +128,7 @@ function Escolha({ rodada, itens, enunciado, render, onFim }) {
           const marcada = escolha === op
           const estilo = !escolha ? 'bg-surface border-line-strong text-ink'
             : op === certa ? 'bg-teal-soft border-teal text-teal'
-            : marcada ? 'bg-red-50 border-red-400 text-red-600' : 'bg-surface border-line text-ink-faint'
+            : marcada ? 'bg-paper border-line-strong text-ink-soft line-through' : 'bg-surface border-line text-ink-soft'
           return (
             <button key={op} onClick={() => escolher(op)} disabled={!!escolha}
               className={`pressionavel min-h-14 px-3 py-3 rounded-2xl border-2 font-semibold text-[15px] transition ${estilo}`}>{op}</button>
@@ -137,8 +137,8 @@ function Escolha({ rodada, itens, enunciado, render, onFim }) {
       </div>
       {escolha && (
         <div className="animar-entrada mt-4 flex items-center gap-3">
-          <p className={`flex-1 text-sm font-semibold ${escolha === certa ? 'text-teal' : 'text-red-600'}`}>
-            {escolha === certa ? 'Correct! 🎉' : <>The answer is <b>{certa}</b>.</>}
+          <p className={`flex-1 text-sm font-semibold ${escolha === certa ? 'text-teal' : 'text-ink'}`}>
+            {escolha === certa ? 'Correct!' : <>Almost! The answer is <b className="text-teal">{certa}</b>.</>}
           </p>
           <button onClick={proximo} className="pressionavel h-12 px-5 rounded-full bg-navy text-white text-sm font-semibold flex items-center gap-1.5">
             Next <ArrowRight size={16} />
@@ -177,7 +177,7 @@ function Ordenar({ itens, onFim }) {
       <Barra rodada="ordenar" passo={i + (conferido !== null ? 1 : 0)} total={itens.length} />
       <p className="text-sm text-ink-soft mb-3">Tap the words in the right order to make a sentence from the lesson.</p>
       <div className={`rounded-3xl bg-surface shadow-card p-4 min-h-[6.5rem] mb-4 flex flex-wrap gap-2 content-start border-2 ${
-        conferido === null ? 'border-transparent' : conferido ? 'border-teal' : 'border-red-400'}`}>
+        conferido === null ? 'border-transparent' : conferido ? 'border-teal' : 'border-amber'}`}>
         {resposta.length === 0 && <span className="text-sm text-ink-faint p-2">Your sentence…</span>}
         {resposta.map((r) => (
           <button key={r.id} disabled={conferido !== null} onClick={() => setResposta((x) => x.filter((y) => y.id !== r.id))}
@@ -195,8 +195,8 @@ function Ordenar({ itens, onFim }) {
           className="pressionavel w-full h-12 rounded-full bg-teal text-white text-sm font-semibold disabled:opacity-40">Check</button>
       ) : (
         <div className="animar-entrada flex items-center gap-3">
-          <p className={`flex-1 text-sm ${conferido ? 'text-teal font-semibold' : 'text-red-600'}`}>
-            {conferido ? 'Perfect! 🎉' : <>Correct order: <b>{item.frase}</b></>}
+          <p className={`flex-1 text-sm ${conferido ? 'text-teal font-semibold' : 'text-ink'}`}>
+            {conferido ? 'Perfect!' : <>Almost! It goes like this: <b className="text-teal">{item.frase}</b></>}
           </p>
           <button onClick={proximo} className="pressionavel h-12 px-5 rounded-full bg-navy text-white text-sm font-semibold flex items-center gap-1.5">
             Next <ArrowRight size={16} />
@@ -308,7 +308,7 @@ export function VocabularioDever({ exercicio, clienteId, tentativa: tentativaIni
     return <Escolha key="completar" rodada="completar" itens={dados.lacunas} enunciado="Choose the word that completes the sentence."
       render={(item, escolha) => (
         <p className="font-display text-xl text-ink leading-snug">
-          {item.antes}<span className={`inline-block min-w-[4.5rem] border-b-2 px-1 text-center ${escolha ? (escolha === item.certa ? 'border-teal text-teal' : 'border-red-400 text-red-600') : 'border-amber'}`}>{escolha ? item.certa : ' '}</span>{item.depois}
+          {item.antes}<span className={`inline-block min-w-[4.5rem] border-b-2 px-1 text-center ${escolha ? (escolha === item.certa ? 'border-teal text-teal' : 'border-amber text-teal') : 'border-amber'}`}>{escolha ? item.certa : ' '}</span>{item.depois}
         </p>)}
       onFim={(r) => somar(r, dados.ordenar.length ? 'ordenar' : 'fim')} />
   }

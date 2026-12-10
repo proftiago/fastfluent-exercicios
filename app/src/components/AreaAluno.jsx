@@ -34,6 +34,28 @@ function montarLicoes(livro) {
   })
 }
 
+// Sair fica no Perfil, com confirmação: no topo era fácil tocar sem querer
+function BotaoSair({ onSair }) {
+  const [confirmar, setConfirmar] = useState(false)
+  return (
+    <div className="mt-6 bg-surface border border-line rounded-2xl p-4">
+      {!confirmar ? (
+        <button onClick={() => setConfirmar(true)} className="w-full h-11 flex items-center justify-center gap-2 text-sm font-semibold text-ink-soft">
+          <LogOut size={17} /> Sair da conta
+        </button>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-ink text-center">Sair agora? Para entrar de novo você vai precisar da senha.</p>
+          <div className="flex gap-2">
+            <button onClick={() => setConfirmar(false)} className="flex-1 h-11 rounded-full border border-line-strong text-sm font-semibold text-ink">Ficar</button>
+            <button onClick={onSair} className="flex-1 h-11 rounded-full bg-navy text-white text-sm font-semibold">Sair</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AreaAluno() {
   const { session, signOut } = useAuth()
   const { tema, escolher: escolherTema, definirPadrao: definirTemaPadrao } = useTemaAluno()
@@ -164,8 +186,10 @@ export function AreaAluno() {
     abrirLicao(livroEmAndamento, livroEmAndamento.licaoAtual)
   }
 
+  // "Estudar" sempre volta para o início, mesmo de dentro de uma lição
   function irParaAprender() {
     setTelaAtiva('aprender')
+    resetarNavegacao()
   }
 
   function irParaHistorico() {
@@ -225,31 +249,29 @@ export function AreaAluno() {
     : livroSel?.nivel
 
   return (
-    <div data-tema={tema} className="min-h-screen bg-paper pb-20">
+    <div data-tema={tema} className={`min-h-screen bg-paper ${licaoSel && tema !== 'kids' ? 'pb-6' : 'pb-20'}`}>
       <header className="bg-navy">
         <div className="max-w-2xl mx-auto px-4 py-4 flex justify-between items-center gap-2">
           <button onClick={irParaHome} className="flex items-center shrink-0">
-            <img src={logoBranco} alt="Fast Fluent" className="h-6 w-auto" />
+            <img src={logoBranco} alt="Fast Fluent" className="h-7 w-auto" />
           </button>
 
           {clienteId && tema !== 'kids' && (
             <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1 bg-white/15 rounded-full px-2.5 py-1">
-                <Flame size={13} className="fill-amber text-amber" />
-                <span className="text-xs font-bold text-white">{streak}</span>
-              </div>
-              <div className="flex items-center gap-1 bg-white/15 rounded-full px-2.5 py-1">
-                <Star size={13} className="fill-amber text-amber" />
-                <span className="text-xs font-bold text-white">{xp}</span>
+              <div className="flex items-center gap-1.5 bg-white/15 rounded-full px-3 py-1.5" title="Dias seguidos estudando">
+                <Flame size={15} className="fill-amber text-amber" />
+                <span className="text-sm font-bold text-white">{streak} {streak === 1 ? 'dia' : 'dias'}</span>
               </div>
             </div>
           )}
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button onClick={signOut} className="text-white/70 hover:text-white transition p-1.5">
-              <LogOut size={18} />
-            </button>
-          </div>
+          {tema === 'kids' && (
+            <div className="flex items-center gap-1 shrink-0">
+              <button onClick={signOut} aria-label="Sair" className="text-white/70 hover:text-white transition p-1.5">
+                <LogOut size={18} />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -264,20 +286,21 @@ export function AreaAluno() {
               <div className="bg-surface border border-line rounded-2xl p-3 text-center">
                 <Flame size={18} className="text-amber mx-auto mb-1" />
                 <p className="text-lg font-bold text-ink">{streak}</p>
-                <p className="text-[10px] text-ink-soft">streak</p>
+                <p className="text-xs text-ink-soft">dias seguidos</p>
               </div>
               <div className="bg-surface border border-line rounded-2xl p-3 text-center">
                 <Star size={18} className="text-amber mx-auto mb-1" />
                 <p className="text-lg font-bold text-ink">{xp}</p>
-                <p className="text-[10px] text-ink-soft">total XP</p>
+                <p className="text-xs text-ink-soft">XP no total</p>
               </div>
               <div className="bg-surface border border-line rounded-2xl p-3 text-center">
                 <Rocket size={18} className="text-teal mx-auto mb-1" />
                 <p className="text-lg font-bold text-ink">{streakRecorde}</p>
-                <p className="text-[10px] text-ink-soft">best streak</p>
+                <p className="text-xs text-ink-soft">recorde</p>
               </div>
             </div>
             <Configuracoes avatarUrl={avatarUrl} onAvatarAtualizado={setAvatarUrl} temaAluno={tema} onTemaAluno={escolherTema} />
+            <BotaoSair onSair={signOut} />
           </div>
         ) : telaAtiva === 'historico' ? (
           <div>
@@ -300,7 +323,7 @@ export function AreaAluno() {
                   </>
                 : (() => {
                     const props = {
-                      primeiroNome, avatarUrl, streak, xp, totalLicoes, livros, livroEmAndamento, streakEmRisco,
+                      primeiroNome, clienteId, avatarUrl, streak, xp, totalLicoes, livros, livroEmAndamento, streakEmRisco,
                       onContinuar: continuarDeOndeParei,
                       onExercicios: () => livroEmAndamento && abrirLicao(livroEmAndamento, livroEmAndamento.licaoAtual, true),
                       onHistorico: irParaHistorico,
@@ -317,7 +340,7 @@ export function AreaAluno() {
 
             {livroSel && (
               <div>
-                <NavTopo onVoltar={voltarUmNivel} onHome={irParaHome} titulo={tituloTopo} />
+                {!(licaoSel && tema !== 'kids') && <NavTopo onVoltar={voltarUmNivel} onHome={irParaHome} titulo={tituloTopo} />}
 
                 {!blocoSel && (
                   <BlocosLicoes licoes={licoes} onSelecionarBloco={abrirBloco} />
@@ -329,7 +352,7 @@ export function AreaAluno() {
 
                 {licaoSel && tema !== 'kids' && (
                   <LicaoCaderno nivel={livroSel.nivel} trio={blocoSel.trio} licao={licaoSel} clienteId={clienteId}
-                    abrirExercicios={abrirExercicios}
+                    abrirExercicios={abrirExercicios} onVoltar={voltarUmNivel} unidade={blocoSel.numero}
                     onTrocarLicao={(n) => { setLicaoSel(n); setAbrirExercicios(false) }} />
                 )}
 
@@ -363,23 +386,23 @@ export function AreaAluno() {
         )}
       </main>
 
-      {clienteId && (
+      {clienteId && !(licaoSel && tema !== 'kids') && (
         <nav className="fixed bottom-0 left-0 right-0 bg-surface border-t border-line z-30 print:hidden">
           <div className="max-w-2xl mx-auto grid grid-cols-3">
             <button onClick={irParaAprender}
               className={`flex flex-col items-center gap-0.5 py-2.5 transition ${telaAtiva === 'aprender' ? 'text-amber' : 'text-ink-faint'}`}>
               <BookOpenText size={20} />
-              <span className="text-[10px] font-medium">Learn</span>
+              <span className="text-xs font-medium">Estudar</span>
             </button>
             <button onClick={irParaHistorico}
               className={`flex flex-col items-center gap-0.5 py-2.5 transition ${telaAtiva === 'historico' ? 'text-amber' : 'text-ink-faint'}`}>
               <CalendarCheck size={20} />
-              <span className="text-[10px] font-medium">History</span>
+              <span className="text-xs font-medium">Histórico</span>
             </button>
             <button onClick={irParaPerfil}
               className={`flex flex-col items-center gap-0.5 py-2.5 transition ${telaAtiva === 'perfil' ? 'text-amber' : 'text-ink-faint'}`}>
               <User size={20} />
-              <span className="text-[10px] font-medium">Profile</span>
+              <span className="text-xs font-medium">Perfil</span>
             </button>
           </div>
         </nav>
@@ -387,8 +410,8 @@ export function AreaAluno() {
 
       {comemoracaoLivro && (
         <Comemoracao
-          titulo={`Book complete! 🎉`}
-          descricao={`You finished all 18 lessons of ${comemoracaoLivro}! On to the next adventure.`}
+          titulo={`Livro completo!`}
+          descricao={`Você terminou as 18 lições do ${comemoracaoLivro}. Próxima parada: o livro seguinte.`}
           onFechar={() => setComemoracaoLivro(null)}
         />
       )}

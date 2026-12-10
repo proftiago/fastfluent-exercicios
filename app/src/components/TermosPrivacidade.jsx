@@ -86,13 +86,6 @@ export function TermosPrivacidade({ abaInicial = 'termos', onFechar }) {
           <p className="text-xs text-ink-soft whitespace-pre-wrap leading-relaxed">
             {aba === 'termos' ? TERMOS : PRIVACIDADE}
           </p>
-          {aba === 'termos' && (
-            <p className="text-[11px] text-ink-faint leading-relaxed mt-5 pt-4 border-t border-line">
-              Créditos das capas — Spark: “Rio New Year Fireworks”, Porto Bay Hotels &amp; Resorts (CC BY 2.0, via Wikimedia Commons). Heartbeat: “Close-up of a stethoscope chest piece in a woman’s hand”, Shixart1985 (CC BY 2.0, via Wikimedia Commons).
-              Ignition, Propulsion, Velocity, Mastery, Synergy, Apex e Beyond: NASA (domínio público).
-              Cruise e Momentum: Unsplash via Wikimedia Commons (CC0).
-            </p>
-          )}
         </div>
       </div>
     </div>

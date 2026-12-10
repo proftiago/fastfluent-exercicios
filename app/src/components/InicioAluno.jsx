@@ -1,5 +1,10 @@
-import { Camera, Flame, Star, Check, Lock, PlayCircle, ArrowRight, Clock, BookOpenText, ListChecks, CalendarCheck, UserRound } from 'lucide-react'
-import { LivrosGrid, nomeLivro } from './LivrosGrid'
+import { useEffect, useState } from 'react'
+import { Camera, Flame, Star, Check, Lock, PlayCircle, ArrowRight, Clock, ListChecks, ChevronRight, Play } from 'lucide-react'
+import { LivrosGrid, nomeLivro, ordenarLivros } from './LivrosGrid'
+import { supabase } from '../lib/supabaseClient'
+import { corLivro } from '../lib/coresLivros'
+import { partesFeitas, totalPartes } from '../lib/progressoLicao'
+import { abrirLivro } from '../lib/abrirLivro'
 
 // Tela inicial do aluno em três versões, uma por tema:
 // claro e escuro = Caderno (mesma tela, cores diferentes), kids = Trilha.
@@ -26,7 +31,7 @@ function AvisoStreak({ streak }) {
     <div className="animar-entrada flex items-center gap-3 bg-amber-soft border border-amber/30 rounded-2xl px-4 py-3 mb-4">
       <Clock size={20} className="text-amber shrink-0" />
       <p className="text-sm text-amber flex-1">
-        Your <strong>{streak}-day streak</strong> is about to end! Do an exercise today to keep it going.
+        Sua sequência de <strong>{streak} dias</strong> termina hoje. Faça um exercício para não perder.
       </p>
     </div>
   )
@@ -42,71 +47,131 @@ function SeusLivros({ livros, onAbrirLivro, titulo = 'Your books' }) {
   )
 }
 
-// Caderno (claro e escuro), na organização do início do Park: saudação,
-// cartão grande com a capa do livro atual pra continuar, atalhos quadrados
-// e a estante de livros.
-export function InicioCaderno({ primeiroNome, avatarUrl, streak, xp, totalLicoes, livros, livroEmAndamento, streakEmRisco, onContinuar, onAbrirLivro, onExercicios, onHistorico, onPerfil, onDet }) {
-  const hoje = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-  const atalhos = [
-    livroEmAndamento && { nome: 'Homework', Icone: ListChecks, acao: onExercicios },
-    livroEmAndamento && { nome: 'My book', Icone: BookOpenText, acao: () => onAbrirLivro(livroEmAndamento) },
-    { nome: 'History', Icone: CalendarCheck, acao: onHistorico },
-    { nome: 'Profile', Icone: UserRound, acao: onPerfil },
-  ].filter(Boolean)
+// Caderno (claro e escuro), redesenho de 2026-12-10: uma coisa para fazer
+// agora. Saudação, cartão "Continuar" na cor do livro (com as partes da
+// lição já feitas), o dever pendente e a estante. Histórico e Perfil ficam
+// só na barra de baixo; a sequência, só no topo.
+function useDeverPendente(livro) {
+  const [dever, setDever] = useState(null)
+  useEffect(() => {
+    if (!livro) return
+    let ativo = true
+    ;(async () => {
+      const { data: ex } = await supabase.from('exercicios')
+        .select('id, titulo, tipo, prazo').eq('nivel', livro.nivel).eq('licao', livro.licaoAtual)
+      const lista = (ex || []).filter((e) => e.prazo || e.tipo === 'vocabulario')
+      if (!lista.length) { if (ativo) setDever(null); return }
+      const { data: tent } = await supabase.from('tentativas').select('exercicio_id').in('exercicio_id', lista.map((e) => e.id))
+      const feitos = new Set((tent || []).map((t) => t.exercicio_id))
+      const pendentes = lista.filter((e) => !feitos.has(e.id))
+        .sort((a, b) => (b.tipo === 'vocabulario') - (a.tipo === 'vocabulario'))
+      if (ativo) setDever(pendentes.length ? { ...pendentes[0], total: pendentes.length } : null)
+    })()
+    return () => { ativo = false }
+  }, [livro?.nivel, livro?.licaoAtual])
+  return dever
+}
+
+function prazoCurto(prazo) {
+  if (!prazo) return null
+  const d = new Date(`${String(prazo).slice(0, 10)}T12:00:00`)
+  return `até ${d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '')}`
+}
+
+
+function CartaoContinuar({ livro, feitas, total, onContinuar }) {
+  const cor = corLivro(livro.nivel)
+  const PARTES_LICAO = total || 5
+  const n = Math.min(feitas, PARTES_LICAO)
+  return (
+    <button onClick={onContinuar} style={{ background: cor.fundo, color: cor.tinta }}
+      className="pressionavel relative w-full rounded-3xl overflow-hidden mb-4 text-left shadow-card animar-entrada block p-5 min-h-[232px]">
+      <svg viewBox="0 0 320 232" preserveAspectRatio="xMaxYMin meet" className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <path d="M150 96 Q 230 30 340 14" fill="none" stroke={cor.tinta} strokeOpacity=".35" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
+        <path d="M150 96 Q 176 74 204 58" fill="none" stroke={cor.tinta} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="204" cy="58" r="8" fill={cor.ponto} />
+      </svg>
+      <span className="relative flex flex-col justify-between min-h-[192px]">
+        <span className="text-sm font-semibold opacity-90">Continuar · {nomeLivro(livro.nivel)}</span>
+        <span className="flex flex-col gap-2.5">
+          <span className="font-display text-[30px] leading-none font-semibold">Lesson {pad(livro.licaoAtual)}</span>
+          <span className="flex gap-1" aria-hidden="true">
+            {Array.from({ length: PARTES_LICAO }, (_, i) => (
+              <span key={i} className="flex-1 h-1.5 rounded-full" style={{ background: cor.tinta, opacity: i < n ? 1 : 0.35 }} />
+            ))}
+          </span>
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-sm">{n === 0 ? 'Comece pela primeira parte' : n >= PARTES_LICAO ? 'Lição completa' : `${n} de ${PARTES_LICAO} partes feitas`}</span>
+            <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: cor.tinta }}>
+              <Play size={18} fill={cor.fundo} style={{ color: cor.fundo }} className="ml-0.5" />
+            </span>
+          </span>
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function Estante({ livros, onAbrirLivro }) {
+  if (!livros.length) return null
+  return (
+    <div className="animar-entrada">
+      <h2 className="text-sm font-semibold text-ink-soft mb-2">Seus livros</h2>
+      <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x">
+        {ordenarLivros(livros).map((l) => {
+          const progresso = Math.round((Math.max(0, (l.licaoAtual || 1) - 1) / 18) * 100)
+          return (
+            <button key={l.nivel} onClick={(e) => { const el = e.currentTarget; abrirLivro(el, `/capas/${l.nivel.toLowerCase()}.jpg`, () => onAbrirLivro(l)) }}
+              className="pressionavel snap-start shrink-0 w-[112px] text-left">
+              <span className="block relative aspect-[3/4] rounded-lg overflow-hidden shadow-card" style={{ background: corLivro(l.nivel).fundo }}>
+                <img src={`/capas/${l.nivel.toLowerCase()}.jpg`} alt="" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none' }} />
+              </span>
+              <span className="block h-1 rounded-full bg-line mt-2 overflow-hidden">
+                <span className="block h-full rounded-full" style={{ width: `${Math.max(progresso, 3)}%`, background: corLivro(l.nivel).forte }} />
+              </span>
+              <span className="block text-xs text-ink-soft mt-1">{progresso}% · {nomeLivro(l.nivel)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+export function InicioCaderno({ primeiroNome, clienteId, streak, livros, livroEmAndamento, streakEmRisco, onContinuar, onAbrirLivro, onExercicios, onDet }) {
+  const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '')
+  const dever = useDeverPendente(livroEmAndamento)
+  const feitas = livroEmAndamento ? partesFeitas(clienteId, livroEmAndamento.nivel, livroEmAndamento.licaoAtual).length : 0
   return (
     <>
-      <div className="flex justify-between items-start mb-5 animar-entrada">
-        <div>
-          <p className="text-sm text-ink-soft">{hoje}</p>
-          <p className="font-display text-3xl font-semibold text-ink mt-1">{primeiroNome ? `Hi, ${primeiroNome}.` : 'Hello.'}</p>
-        </div>
-        <button onClick={onPerfil} aria-label="Profile" className="w-11 h-11 rounded-full bg-navy overflow-hidden flex items-center justify-center shrink-0">
-          {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" /> : <Camera size={16} className="text-white/70" />}
-        </button>
+      <div className="mb-4 animar-entrada">
+        <p className="text-sm text-ink-soft first-letter:uppercase">{hoje}</p>
+        <p className="font-display text-3xl font-semibold text-ink mt-0.5">{primeiroNome ? `Oi, ${primeiroNome}.` : 'Oi!'}</p>
       </div>
 
       {streakEmRisco && <AvisoStreak streak={streak} />}
 
-      {livroEmAndamento && (
-        <button onClick={onContinuar}
-          className="pressionavel relative w-full h-72 rounded-3xl overflow-hidden mb-4 text-left shadow-card animar-entrada block">
-          <img src={`/capas/${livroEmAndamento.nivel.toLowerCase()}.jpg`} alt=""
-            className="absolute inset-0 w-full h-full object-cover object-[30%_22%]" onError={(e) => { e.target.style.display = 'none' }} />
-          <span className="absolute inset-0 bg-gradient-to-t from-[#0E1733] via-[#0E1733]/35 to-transparent" />
-          <span className="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-3">
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-widest text-[#F3D58C]">Continue</span>
-              <span className="block font-display text-[28px] leading-tight font-semibold text-white mt-1">{nomeLivro(livroEmAndamento.nivel)}<br />Lesson {pad(livroEmAndamento.licaoAtual)}</span>
-            </span>
-            <span className="w-12 h-12 rounded-full bg-white/95 flex items-center justify-center shrink-0">
-              <ArrowRight size={20} className="text-[#14213D]" />
-            </span>
-          </span>
-        </button>
-      )}
+      {livroEmAndamento && <CartaoContinuar livro={livroEmAndamento} feitas={feitas} total={totalPartes(clienteId, livroEmAndamento.nivel, livroEmAndamento.licaoAtual)} onContinuar={onContinuar} />}
 
-      <div className={`grid gap-2.5 mb-6 animar-entrada ${atalhos.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
-        {atalhos.map(({ nome, Icone, acao }) => (
-          <button key={nome} onClick={acao}
-            className="pressionavel aspect-square rounded-2xl bg-surface shadow-card flex flex-col items-center justify-center gap-2">
-            <Icone size={24} className="text-ink" />
-            <span className="text-[12px] font-medium text-ink">{nome}</span>
+      {dever && (
+        <div className="mb-6 animar-entrada">
+          <h2 className="text-sm font-semibold text-ink-soft mb-2">Para fazer</h2>
+          <button onClick={onExercicios} className="pressionavel w-full bg-surface rounded-2xl shadow-card px-4 py-3.5 flex items-center gap-3 text-left">
+            <span className="w-10 h-10 rounded-xl bg-amber-soft text-amber flex items-center justify-center shrink-0"><ListChecks size={20} /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-semibold text-ink truncate">{dever.tipo === 'vocabulario' ? 'Dever de vocabulário' : dever.titulo}</span>
+              <span className="block text-[13px] text-ink-soft">
+                {[`Lesson ${pad(livroEmAndamento.licaoAtual)}`, dever.tipo === 'vocabulario' && '10 min', prazoCurto(dever.prazo), dever.total > 1 && `+${dever.total - 1}`].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+            <ChevronRight size={18} className="text-ink-faint shrink-0" />
           </button>
-        ))}
-      </div>
+        </div>
+      )}
 
       {onDet && <CartaoDet onClick={onDet} />}
 
-      <div className="flex gap-5 pb-4 mb-6 border-b border-line animar-entrada">
-        {[[streak, 'day streak'], [xp, 'XP'], [totalLicoes, 'lessons done']].map(([v, r], i) => (
-          <div key={r} className={`${i ? 'pl-5 border-l border-line' : ''}`}>
-            <p className="font-display text-2xl font-semibold text-ink">{v}</p>
-            <p className="text-xs text-ink-soft">{r}</p>
-          </div>
-        ))}
-      </div>
-
-      <SeusLivros livros={livros} onAbrirLivro={onAbrirLivro} />
+      <Estante livros={livros} onAbrirLivro={onAbrirLivro} />
     </>
   )
 }

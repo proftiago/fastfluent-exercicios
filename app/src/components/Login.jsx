@@ -61,11 +61,13 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-paper px-4 relative overflow-hidden">
-      <div className="absolute top-[-120px] right-[-120px] w-80 h-80 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(239,160,54,0.20), transparent 70%)' }} />
-      <div className="absolute bottom-[-100px] left-[-100px] w-72 h-72 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(239,160,54,0.12), transparent 70%)' }} />
+    <div data-tema="claro" className="min-h-screen flex flex-col items-center justify-center bg-paper px-4 relative overflow-hidden">
+      {/* as cores dos 10 livros, do Spark ao Beyond: o caminho do curso */}
+      <div className="absolute top-0 inset-x-0 h-2 flex" aria-hidden="true">
+        {['#E4573D', '#D9692B', '#E9B949', '#7DB46C', '#2E8B7A', '#2E6FA7', '#3A4A9A', '#5B3F8F', '#24305E', '#0F1424'].map((c) => (
+          <span key={c} className="flex-1" style={{ background: c }} />
+        ))}
+      </div>
 
       <div className="w-full max-w-sm relative animar-entrada">
         <div className="flex flex-col items-center mb-8">
@@ -83,7 +85,7 @@ export function Login() {
                 <div className="relative">
                   <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
                   <input type="email" required value={emailRecuperar} onChange={(e) => setEmailRecuperar(e.target.value)}
-                    className="w-full border border-line rounded-lg pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber/50 focus:border-amber transition" />
+                    className="w-full border border-line rounded-lg pl-9 pr-3 py-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-amber/50 focus:border-amber transition" />
                 </div>
               </div>
               {mensagemRecuperar && (
@@ -92,7 +94,7 @@ export function Login() {
                 </p>
               )}
               <button type="submit" disabled={enviandoRecuperar}
-                className="pressionavel w-full bg-amber text-navy-deep text-sm font-semibold py-2.5 rounded-lg hover:bg-amber/90 disabled:opacity-50 transition">
+                className="pressionavel w-full bg-navy text-white text-[15px] font-semibold h-12 rounded-full disabled:opacity-50 transition">
                 {enviandoRecuperar ? 'Enviando...' : 'Enviar link de recuperação'}
               </button>
               <button type="button" onClick={() => { setModoRecuperar(false); setMensagemRecuperar(null) }}
@@ -113,14 +115,14 @@ export function Login() {
                   <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
                   <input
                     type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                    className="w-full border border-line rounded-lg pl-9 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber/50 focus:border-amber transition"
+                    className="w-full border border-line rounded-lg pl-9 pr-3 py-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-amber/50 focus:border-amber transition"
                   />
                 </div>
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-xs font-medium text-ink-soft uppercase tracking-wide">Senha</label>
-                  <button type="button" onClick={() => setModoRecuperar(true)} className="text-[11px] text-navy hover:text-amber transition">
+                  <button type="button" onClick={() => setModoRecuperar(true)} className="text-[13px] font-medium text-navy hover:underline py-2 -my-2">
                     Esqueci minha senha
                   </button>
                 </div>
@@ -128,17 +130,18 @@ export function Login() {
                   <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
                   <input
                     type={mostrarSenha ? 'text' : 'password'} required value={senha} onChange={(e) => setSenha(e.target.value)}
-                    className="w-full border border-line rounded-lg pl-9 pr-9 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber/50 focus:border-amber transition"
+                    className="w-full border border-line rounded-lg pl-9 pr-11 py-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-amber/50 focus:border-amber transition"
                   />
                   <button type="button" onClick={() => setMostrarSenha((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink-soft transition">
-                    {mostrarSenha ? <EyeOff size={15} /> : <Eye size={15} />}
+                    aria-label={mostrarSenha ? 'Esconder senha' : 'Mostrar senha'}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-ink-soft hover:text-ink transition">
+                    {mostrarSenha ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
               </div>
               {erro && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 animar-entrada">{erro}</p>}
               <button type="submit" disabled={carregando}
-                className="pressionavel w-full bg-amber text-navy-deep text-sm font-semibold py-2.5 rounded-lg hover:bg-amber/90 disabled:opacity-50 transition">
+                className="pressionavel w-full bg-navy text-white text-[15px] font-semibold h-12 rounded-full disabled:opacity-50 transition">
                 {carregando ? 'Entrando...' : 'Entrar'}
               </button>
             </form>
@@ -146,10 +149,10 @@ export function Login() {
         )}
       </div>
 
-      <div className="relative mt-8 flex items-center gap-3 text-[11px] text-ink-faint">
-        <button onClick={() => setMostrarTermos('termos')} className="hover:text-ink-soft transition">Termos de uso</button>
+      <div className="relative mt-6 flex items-center gap-2 text-[13px] text-ink-soft">
+        <button onClick={() => setMostrarTermos('termos')} className="hover:text-ink transition px-2 py-3">Termos de uso</button>
         <span>·</span>
-        <button onClick={() => setMostrarTermos('privacidade')} className="hover:text-ink-soft transition">Privacidade</button>
+        <button onClick={() => setMostrarTermos('privacidade')} className="hover:text-ink transition px-2 py-3">Privacidade</button>
       </div>
 
       {mostrarTermos && <TermosPrivacidade abaInicial={mostrarTermos} onFechar={() => setMostrarTermos(null)} />}

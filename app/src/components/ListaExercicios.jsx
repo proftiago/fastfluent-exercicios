@@ -12,7 +12,7 @@ import { Carregando } from './Carregando'
 
 const ICONES = { perguntas_respostas: MessageCircleQuestion, interpretacao_texto: BookOpenText, criar_perguntas: Shuffle, fluencia: Mic, vocabulario: Layers }
 
-export function ListaExercicios({ clienteId, nivel, licao, dentroDaLicao = false }) {
+export function ListaExercicios({ clienteId, nivel, licao, dentroDaLicao = false, onTudoFeito }) {
   const [exercicios, setExercicios] = useState([])
   const [tentativas, setTentativas] = useState({})
   const [carregando, setCarregando] = useState(true)
@@ -52,6 +52,7 @@ export function ListaExercicios({ clienteId, nivel, licao, dentroDaLicao = false
     const todasRespondidas = novosEx.length > 0 && novosEx.every((e) => novasTent[e.id])
 
     if (todasRespondidas) {
+      onTudoFeito?.()
       setComemoracao({
         titulo: 'Lesson complete! 🚀',
         descricao: atividade

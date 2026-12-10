@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { blocoParaAluno, TIPOS_SO_PROFESSOR } from '../lib/material'
 import { ListaExercicios } from './ListaExercicios'
 import { Carregando } from './Carregando'
+import { LicaoAluno } from './LicaoAluno'
 import {
   Lock, ArrowRight, ArrowLeft, ChevronRight, ChevronDown, Play, Square, X,
   ClipboardList, Sparkles, Flag, PencilLine, ListOrdered, ImageIcon, CheckCircle2,
@@ -22,7 +23,7 @@ const VELOCIDADES = [1, 0.75, 0.5]
 
 // o que cada parte do livro é (os nomes Liftoff/Stardust/Beacon são da marca;
 // o subtítulo diz ao aluno o que tem dentro)
-const TIPO_PARTE = {
+export const TIPO_PARTE = {
   Liftoff: 'Actions',
   Stardust: 'Words',
   Beacon: 'Expressions',
@@ -87,12 +88,12 @@ function useVoz() {
 }
 
 // "(IF STUDENT IS MARRIED) Is your wife…" → nota do professor fica fora do aluno
-function textoAluno(t) {
+export function textoAluno(t) {
   return (t || '').replace(/^\s*\([A-Z][A-Z\s/'’,-]+\)\s*/, '')
 }
 
 // ---------- montar a lição ----------
-function montarLicao(material, ehProfessor) {
+export function montarLicao(material, ehProfessor) {
   const blocos = (material?.conteudo?.blocos || [])
   const planoAula = ehProfessor
     ? blocos.filter((b) => blocoParaProfessor(b) && b.tipo !== 'vocabulario' && !ehBlocoWrapup(b) && (b.corpo || '').trim())
@@ -358,7 +359,7 @@ function TelaParte({ item, ehProfessor, voz }) {
   )
 }
 
-function TelaTexto({ bloco }) {
+export function TelaTexto({ bloco }) {
   return (
     <div className="bg-surface rounded-2xl shadow-card p-5 md:p-6">
       <p className="text-[16px] text-ink leading-relaxed whitespace-pre-wrap">{bloco.corpo}</p>
@@ -436,7 +437,14 @@ function resumoParte(item) {
 }
 
 // ---------- componente principal ----------
-export function LicaoCaderno({ nivel, trio, licao, onTrocarLicao, clienteId, abrirExercicios, audiencia = 'aluno' }) {
+export function LicaoCaderno(props) {
+  // aluno tem a lição redesenhada (roteiro + uma frase por vez); professor
+  // continua com as listas, que funcionam melhor projetadas na aula
+  if ((props.audiencia || 'aluno') !== 'professor') return <LicaoAluno {...props} />
+  return <LicaoProfessor {...props} />
+}
+
+function LicaoProfessor({ nivel, trio, licao, onTrocarLicao, clienteId, abrirExercicios, audiencia = 'aluno' }) {
   const ehProfessor = audiencia === 'professor'
   const [material, setMaterial] = useState(null)
   const [carregando, setCarregando] = useState(true)
