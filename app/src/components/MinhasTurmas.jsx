@@ -4,7 +4,8 @@ import { CorrigirTentativa } from './CorrigirTentativa'
 import { MenuSecoesLicao } from './MenuSecoesLicao'
 import { Carregando } from './Carregando'
 import { EstadoVazio } from './EstadoVazio'
-import { Clock, CheckCircle2, Users, BookOpenText, ListChecks, Search, Download } from 'lucide-react'
+import { Clock, CheckCircle2, Users, BookOpenText, ListChecks, Search, Download, ClipboardCheck } from 'lucide-react'
+import { ConsolidacaoTurma } from '../consolidacao/PainelTurma'
 
 export function MinhasTurmas({ professorId }) {
   const [turmas, setTurmas] = useState([])
@@ -18,6 +19,7 @@ export function MinhasTurmas({ professorId }) {
   const [abaTurma, setAbaTurma] = useState('correcao')
   const [secaoMaterial, setSecaoMaterial] = useState(null)
   const [busca, setBusca] = useState('')
+  const [alunos, setAlunos] = useState([])
 
   useEffect(() => {
     supabase.from('turmas').select('id, nome, nivel').eq('professor_id', professorId).then(({ data }) => {
@@ -40,6 +42,8 @@ export function MinhasTurmas({ professorId }) {
     const clienteIds = (mats || []).map((m) => m.cliente_id)
     const matriculaIds = (mats || []).map((m) => m.id)
     const nomesPorCliente = Object.fromEntries((mats || []).map((m) => [m.cliente_id, m.clientes?.nome || '—']))
+    setAlunos((mats || []).filter((m) => m.cliente_id).map((m) => ({ id: m.cliente_id, nome: m.clientes?.nome || '—' }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))
     const nomesPorMatricula = Object.fromEntries((mats || []).map((m) => [m.id, m.clientes?.nome || '—']))
 
     const { data: tents } = await supabase.from('tentativas').select('*').in('cliente_id', clienteIds.length ? clienteIds : [-1])
@@ -143,7 +147,18 @@ export function MinhasTurmas({ professorId }) {
           }`}>
           <BookOpenText size={15} /> Class Material
         </button>
+        <button
+          onClick={() => setAbaTurma('consolidacao')}
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition ${
+            abaTurma === 'consolidacao' ? 'bg-navy text-white shadow-sm' : 'text-ink-soft hover:text-ink'
+          }`}>
+          <ClipboardCheck size={15} /> Consolidation
+        </button>
       </div>
+
+      {abaTurma === 'consolidacao' && (
+        <ConsolidacaoTurma turma={turmaSel} licaoAtual={progresso?.licao_atual} alunos={alunos} />
+      )}
 
       {abaTurma === 'material' && (
         progresso?.licao_atual

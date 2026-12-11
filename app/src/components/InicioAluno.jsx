@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { corLivro } from '../lib/coresLivros'
 import { partesFeitas, totalPartes } from '../lib/progressoLicao'
 import { abrirLivro } from '../lib/abrirLivro'
+import { CartaoConsolidacao } from '../consolidacao/Aluno'
 
 // Tela inicial do aluno em três versões, uma por tema:
 // claro e escuro = Caderno (mesma tela, cores diferentes), kids = Trilha.
@@ -138,7 +139,7 @@ function Estante({ livros, onAbrirLivro }) {
   )
 }
 
-export function InicioCaderno({ primeiroNome, clienteId, streak, livros, livroEmAndamento, streakEmRisco, onContinuar, onAbrirLivro, onExercicios, onDet }) {
+export function InicioCaderno({ primeiroNome, clienteId, streak, livros, livroEmAndamento, streakEmRisco, onContinuar, onAbrirLivro, onExercicios, onDet, consolidacao, onConsolidacao }) {
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '')
   const dever = useDeverPendente(livroEmAndamento)
   const feitas = livroEmAndamento ? partesFeitas(clienteId, livroEmAndamento.nivel, livroEmAndamento.licaoAtual).length : 0
@@ -169,6 +170,8 @@ export function InicioCaderno({ primeiroNome, clienteId, streak, livros, livroEm
         </div>
       )}
 
+      <CartaoConsolidacao ultima={consolidacao} onClick={onConsolidacao} />
+
       {onDet && <CartaoDet onClick={onDet} />}
 
       <Estante livros={livros} onAbrirLivro={onAbrirLivro} />
@@ -196,7 +199,7 @@ export function CartaoDet({ onClick }) {
 }
 
 // Trilha: o bloco de 3 lições em andamento vira um caminho em zigue-zague.
-export function InicioTrilha({ primeiroNome, avatarUrl, streak, xp, livros, livroEmAndamento, licoesDoLivro, onAbrirLicao, onAbrirLivro }) {
+export function InicioTrilha({ primeiroNome, avatarUrl, streak, xp, livros, livroEmAndamento, licoesDoLivro, onAbrirLicao, onAbrirLivro, consolidacao, onConsolidacao }) {
   const atual = livroEmAndamento
   const numeroAtual = atual?.licaoAtual || 1
   const inicioBloco = Math.floor((numeroAtual - 1) / 3) * 3
@@ -225,6 +228,8 @@ export function InicioTrilha({ primeiroNome, avatarUrl, streak, xp, livros, livr
           </div>
         )}
       </div>
+
+      <div className="mt-4"><CartaoConsolidacao ultima={consolidacao} onClick={onConsolidacao} /></div>
 
       {caminho.length > 0 && (
         <div className="py-6 space-y-5 mb-4">

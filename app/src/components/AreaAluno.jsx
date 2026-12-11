@@ -22,6 +22,7 @@ import { LicaoCaderno } from './LicaoCaderno'
 import { dataLocal } from '../lib/datas'
 import { Novidades, deveMostrarNovidades } from './Novidades'
 
+import { useConsolidacoes, CartaoConsolidacao, ConsolidacoesAluno } from '../consolidacao/Aluno'
 const DetAluno = lazy(() => import('../det/DetAluno').then((m) => ({ default: m.DetAluno })))
 
 // Todas as 18 lições de um livro ficam liberadas de uma vez (o aluno pode navegar o
@@ -62,6 +63,8 @@ export function AreaAluno() {
   const { session, signOut } = useAuth()
   const { tema, escolher: escolherTema, definirPadrao: definirTemaPadrao } = useTemaAluno()
   const [clienteId, setClienteId] = useState(null)
+  const [consolidacoes] = useConsolidacoes(clienteId)
+  const ultimaConsolidacao = consolidacoes?.length ? consolidacoes[consolidacoes.length - 1] : null
   const [nomeAluno, setNomeAluno] = useState('')
   const [avatarUrl, setAvatarUrl] = useState(null)
   const [streak, setStreak] = useState(0)
@@ -285,6 +288,8 @@ export function AreaAluno() {
           <Suspense fallback={<Carregando />}>
             <DetAluno clienteId={clienteId} onSair={irParaHome} />
           </Suspense>
+        ) : telaAtiva === 'consolidacao' && clienteId ? (
+          <ConsolidacoesAluno clienteId={clienteId} onSair={irParaHome} />
         ) : telaAtiva === 'perfil' ? (
           <div>
             <div className="grid grid-cols-3 gap-2 mb-6">
@@ -337,6 +342,8 @@ export function AreaAluno() {
                       onAbrirLicao: abrirLicao,
                       licoesDoLivro: montarLicoes,
                       onDet: temDet ? () => setTelaAtiva('det') : null,
+                      consolidacao: ultimaConsolidacao,
+                      onConsolidacao: () => setTelaAtiva('consolidacao'),
                     }
                     if (tema === 'kids') return <InicioTrilha {...props} />
                     return <InicioCaderno {...props} />
