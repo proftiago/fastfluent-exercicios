@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: false, // já temos public/manifest.webmanifest configurado
-      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+      includeAssets: ['icons/icon-v2-192.png', 'icons/icon-v2-512.png', 'icons/icon-v2-maskable-512.png', 'icons/apple-touch-v2.png', 'icons/favicon-v2.svg'],
       workbox: {
         // versão nova entra na hora (sem esperar o aluno fechar o app de vez)
         skipWaiting: true,
