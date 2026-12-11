@@ -6,7 +6,7 @@ import { ChevronRight, ClipboardCheck } from 'lucide-react'
 import { numerosLiberados, rotuloNumero, intervalo } from './montar'
 import { AplicarConsolidacao } from './Aplicar'
 
-// Aba "Consolidation" da turma: escolhe a Consolidation (01/02/03) e o aluno.
+// Aba "Milestone" da turma: escolhe a Milestone (01/02/03) e o aluno.
 
 const STATUS = {
   nenhum: { rotulo: 'Not started', cor: 'bg-paper text-ink-soft' },
@@ -34,7 +34,7 @@ export function ConsolidacaoTurma({ turma, licaoAtual, alunos }) {
     return <AplicarConsolidacao aluno={aberto} turma={turma} numero={numero} onVoltar={() => { setAberto(null); carregar() }} />
   }
   if (!liberados.length) {
-    return <EstadoVazio icone={ClipboardCheck} titulo="No Consolidation yet" descricao="Consolidation 01 opens when the class reaches lesson 6." />
+    return <EstadoVazio icone={ClipboardCheck} titulo="No Milestone yet" descricao="Milestone 01 opens when the class reaches lesson 6." />
   }
   return (
     <div className="space-y-4">

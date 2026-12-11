@@ -5,7 +5,7 @@ import { ArrowRight, ChevronLeft } from 'lucide-react'
 import { RelatorioAluno } from './Relatorios'
 import { rotuloNumero } from './montar'
 
-// Relatórios de Consolidation que o professor já liberou para o aluno.
+// Relatórios de Milestone que o professor já liberou para o aluno.
 
 export function useConsolidacoes(clienteId) {
   const [lista, setLista] = useState(null)

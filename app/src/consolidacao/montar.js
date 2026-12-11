@@ -1,4 +1,4 @@
-// Consolidation (a cada 6 lições): monta os itens a partir das 6 lições do livro
+// Milestone (a cada 6 lições): monta os itens a partir das 6 lições do livro
 // e calcula a nota sugerida pelas marcações do professor.
 
 export const CRITERIOS = [
@@ -11,9 +11,9 @@ export const CRITERIOS = [
 export const POR_LICAO = { frase: 2, pergunta: 2 }
 
 export const intervalo = (numero) => [(numero - 1) * 6 + 1, numero * 6]
-export const rotuloNumero = (numero) => `Consolidation ${String(numero).padStart(2, '0')}`
+export const rotuloNumero = (numero) => `Milestone ${String(numero).padStart(2, '0')}`
 
-// quais Consolidations a turma já pode fazer (a 01 depois da lição 6, ...)
+// quais Milestones a turma já pode fazer (a 01 depois da lição 6, ...)
 export function numerosLiberados(licaoAtual) {
   const n = Math.min(3, Math.floor((licaoAtual || 0) / 6))
   return Array.from({ length: n }, (_, i) => i + 1)

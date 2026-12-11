@@ -5,7 +5,7 @@ import { Check, X, Minus, RefreshCw, Sparkles, Send, Repeat2, MessageCircleQuest
 import { CRITERIOS, carregarBancos, sortearItens, trocarItem, resumoMarcas, notaPorPct, notaGeral, rotuloNumero, intervalo } from './montar'
 import { RelatorioAluno, RelatorioProfessor } from './Relatorios'
 
-// Professor aplica a Consolidation na aula: lê em voz alta (o aluno não vê a tela),
+// Professor aplica a Milestone na aula: lê em voz alta (o aluno não vê a tela),
 // marca cada item, dá as notas e gera os relatórios.
 
 const OPCOES = [
@@ -72,7 +72,7 @@ export function AplicarConsolidacao({ aluno, turma, numero, onVoltar }) {
         await supabase.from('consolidacoes').upsert({ cliente_id: aluno.id, turma_id: turma.id, nivel: turma.nivel, numero, itens },
           { onConflict: 'cliente_id,nivel,numero', ignoreDuplicates: true })
         const r = await supabase.from('consolidacoes').select('*').eq('cliente_id', aluno.id).eq('nivel', turma.nivel).eq('numero', numero).maybeSingle()
-        if (r.error || !r.data) { if (ativo) setErro(r.error?.message || 'Could not create the Consolidation.'); return }
+        if (r.error || !r.data) { if (ativo) setErro(r.error?.message || 'Could not create the Milestone.'); return }
         data = r.data
       }
       const { data: h } = await supabase.from('consolidacoes').select('id, nivel, numero, nota, criado_em').eq('cliente_id', aluno.id).not('nota', 'is', null).order('criado_em')

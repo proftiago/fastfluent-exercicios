@@ -152,7 +152,7 @@ export function MinhasTurmas({ professorId }) {
           className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition ${
             abaTurma === 'consolidacao' ? 'bg-navy text-white shadow-sm' : 'text-ink-soft hover:text-ink'
           }`}>
-          <ClipboardCheck size={15} /> Consolidation
+          <ClipboardCheck size={15} /> Milestone
         </button>
       </div>
 

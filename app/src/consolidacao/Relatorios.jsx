@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Sparkles, Target, MessageCircle, AlertTriangle, ListChecks, Lightbulb, Check } from 'lucide-react'
 import { rotuloNumero, intervalo, CRITERIOS } from './montar'
 
-// Gráfico simples da evolução: uma barra por Consolidation (a atual em destaque)
+// Gráfico simples da evolução: uma barra por Milestone (a atual em destaque)
 export function Evolucao({ historico, atualId }) {
   if (!historico?.length) return null
   return (
