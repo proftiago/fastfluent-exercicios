@@ -76,8 +76,9 @@ export function ListaExercicios({ clienteId, nivel, licao, dentroDaLicao = false
   }
 
   // o dever de vocabulário é sempre dever de casa e vem primeiro
-  const ehDever = (e) => e.prazo || e.tipo === 'vocabulario'
-  const tarefas = exercicios.filter(ehDever).sort((a, b) => (b.tipo === 'vocabulario') - (a.tipo === 'vocabulario'))
+  // Reading e Writing do método (conteudo.dever) também são dever de casa
+  const ehDever = (e) => e.prazo || e.tipo === 'vocabulario' || e.conteudo?.dever
+  const tarefas = exercicios.filter(ehDever).sort((a, b) => (b.tipo === 'vocabulario') - (a.tipo === 'vocabulario') || (a.ordem ?? 0) - (b.ordem ?? 0))
   const extras = exercicios.filter((e) => !ehDever(e))
 
   function renderGrupo(titulo, lista) {
@@ -103,7 +104,7 @@ export function ListaExercicios({ clienteId, nivel, licao, dentroDaLicao = false
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink truncate">{ex.titulo}</p>
                     <p className="text-xs text-ink-soft font-mono mt-0.5">
-                      {ex.tipo === 'vocabulario' ? '4 rounds · about 10 min · auto-graded' : <>{ex.nivel} · lesson {String(ex.licao).padStart(2, '0')} {ex.prazo && `· due ${ex.prazo}`}</>}
+                      {ex.tipo === 'vocabulario' ? '4 rounds · about 10 min · auto-graded' : ex.conteudo?.resumo ? ex.conteudo.resumo : <>{ex.nivel} · lesson {String(ex.licao).padStart(2, '0')} {ex.prazo && `· due ${ex.prazo}`}</>}
                     </p>
                   </div>
                   {ex.tipo === 'vocabulario' ? (
